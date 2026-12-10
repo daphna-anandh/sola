@@ -40,8 +40,10 @@ export function TripForm({ trip }: { trip?: Trip }) {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    // Only the form's own fields, so an older copy of the trip never overwrites its activities.
+    const own = Object.fromEntries(Object.keys(blank).map((k) => [k, values[k as keyof TripInput]])) as TripInput;
     const clean = {
-      ...values,
+      ...own,
       name: values.name.trim(),
       destinations: values.destinations.map((d) => d.trim()).filter(Boolean),
     };

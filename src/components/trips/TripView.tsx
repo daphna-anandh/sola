@@ -60,6 +60,9 @@ export function TripView({ editing = false }: { editing?: boolean }) {
         </dl>
         {trip.description && <p className="whitespace-pre-wrap break-words">{trip.description}</p>}
         {clashes.length > 0 && <p>💭 Dates overlap with {clashes.map((c) => c.name).join(", ")}</p>}
+        <Link href={`/trips/${trip.id}/itinerary`} className="self-start rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
+          Open itinerary
+        </Link>
         <TripActions trip={trip} onDeleted={() => router.push("/dashboard")} />
       </main>
     </div>

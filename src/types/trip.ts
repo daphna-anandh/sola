@@ -1,4 +1,5 @@
 import type { ThemeId } from "@/config/themes";
+import type { Activity } from "./activity";
 
 export type TripInput = {
   name: string;
@@ -13,4 +14,4 @@ export type TripInput = {
   description: string;
 };
 
-export type Trip = TripInput & { id: string; archived: boolean };
+export type Trip = TripInput & { id: string; archived: boolean; activities?: Activity[] };

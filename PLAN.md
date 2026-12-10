@@ -110,11 +110,11 @@ Each theme config holds: primary, secondary, background, accent and text colours
 **Done when:** two trips with different themes survive a refresh.
 
 #### M3. Basic itinerary
-- [ ] Days generated from trip dates
-- [ ] Add, edit, delete, reorder activities
-- [ ] Start and end times, description, location, address, cost, booking reference, notes, completed tick
-- [ ] Categories: sightseeing, restaurants, shopping, adventure, beach, museums, nightlife, relaxation, transport, accommodation, other
-- [ ] Changing trip dates recalculates days and flags out-of-range activities
+- [x] Days generated from trip dates
+- [x] Add, edit, delete, reorder activities
+- [x] Start and end times, description, location, address, cost, booking reference, notes, completed tick
+- [x] Categories: sightseeing, restaurants, shopping, adventure, beach, museums, nightlife, relaxation, transport, accommodation, other
+- [x] Changing trip dates recalculates days and flags out-of-range activities
 
 **Done when:** a full day can be planned and rearranged.
 

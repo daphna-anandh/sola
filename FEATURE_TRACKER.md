@@ -5,8 +5,8 @@ Detailed checkboxes live in [PLAN.md](PLAN.md).
 | Milestone | Status |
 |---|---|
 | M0. Setup | Done |
-| M1. Brand, themes, landing | In review |
-| M2. Trips (saved in the browser for now) | Not started |
+| M1. Brand, themes, landing | Done |
+| M2. Trips (saved in the browser for now) | In review |
 | M3. Basic itinerary | Not started |
 | M4. Packing | Not started |
 | M5. Accounts and database | Not started |

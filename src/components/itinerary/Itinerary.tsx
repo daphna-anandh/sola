@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { themes } from "@/config/themes";
 import { move, outOfRange, tripDays } from "@/lib/itinerary";
 import { updateTrip, useTrips } from "@/lib/store";
@@ -19,6 +19,8 @@ export function Itinerary() {
   // The activity being added (id "") or edited
   const [draft, setDraft] = useState<Activity | null>(null);
   const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   if (!state) return <p role="status" className="p-10 text-center">Loading your itinerary…</p>;
   const trip = state.trips.find((t) => t.id === tripId);
@@ -36,24 +38,32 @@ export function Itinerary() {
   const days = tripDays(trip.startDate, trip.endDate);
   const stray = outOfRange(all, trip.startDate, trip.endDate);
 
-  function commit(activities: Activity[], done: string) {
+  async function commit(activities: Activity[], done: string) {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    setSaving(true);
     try {
-      updateTrip(tripId, { activities });
+      await updateTrip(tripId, { activities });
       setMessage(done);
       return true;
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Couldn't save.");
       return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   }
 
-  function save(a: Activity) {
+  async function save(a: Activity) {
     const old = all.find((x) => x.id === a.id);
     // A new or moved activity goes to the end of its day.
     const next = old && old.date === a.date
       ? all.map((x) => (x.id === a.id ? { ...a, done: x.done } : x))
       : [...all.filter((x) => x.id !== a.id), { ...a, id: a.id || crypto.randomUUID() }];
-    if (commit(next, "Activity saved ✨")) setDraft(null);
+    const saved = await commit(next, "Activity saved ✨");
+    if (saved) setDraft(null);
+    return saved;
   }
 
   const form = draft && (
@@ -67,7 +77,8 @@ export function Itinerary() {
         <div className="rounded-2xl bg-white/70 p-4">
           <label className="flex items-start gap-3">
             <input type="checkbox" className="mt-1.5 size-4" checked={a.done}
-              onChange={() => commit(all.map((x) => (x.id === a.id ? { ...x, done: !x.done } : x)), "")} />
+              disabled={saving}
+              onChange={() => void commit(all.map((x) => (x.id === a.id ? { ...x, done: !x.done } : x)), "")} />
             <span className="min-w-0 break-words">
               <span className={`font-semibold ${a.done ? "line-through opacity-60" : ""}`}>{a.title}</span>
               <span className="block text-sm">
@@ -83,12 +94,12 @@ export function Itinerary() {
           <div className="mt-2 flex flex-wrap gap-4 text-sm font-semibold">
             {count > 1 && (
               <>
-                <button disabled={index === 0} aria-label={`Move ${a.title} up`} className="disabled:opacity-30" onClick={() => commit(move(all, a.id, -1), "")}>↑ Up</button>
-                <button disabled={index === count - 1} aria-label={`Move ${a.title} down`} className="disabled:opacity-30" onClick={() => commit(move(all, a.id, 1), "")}>↓ Down</button>
+                <button disabled={saving || index === 0} aria-label={`Move ${a.title} up`} className="disabled:opacity-30" onClick={() => void commit(move(all, a.id, -1), "")}>↑ Up</button>
+                <button disabled={saving || index === count - 1} aria-label={`Move ${a.title} down`} className="disabled:opacity-30" onClick={() => void commit(move(all, a.id, 1), "")}>↓ Down</button>
               </>
             )}
-            <button className="underline" onClick={() => setDraft(a)}>Edit</button>
-            <button className="underline" onClick={() => {
+            <button disabled={saving} className="underline disabled:opacity-50" onClick={() => setDraft(a)}>Edit</button>
+            <button disabled={saving} className="underline disabled:opacity-50" onClick={() => {
               if (window.confirm(`Delete "${a.title}"?`)) commit(all.filter((x) => x.id !== a.id), "Deleted.");
             }}>Delete</button>
           </div>
@@ -123,7 +134,7 @@ export function Itinerary() {
               <ol className="mt-3 flex flex-col gap-3">{list.map((a, n) => row(a, n, list.length))}</ol>
               <div className="mt-3">
                 {draft && !draft.id && draft.date === date ? form : (
-                  <button className="font-semibold underline" onClick={() => setDraft(blankActivity(date))}>+ Add activity</button>
+                  <button disabled={saving} className="font-semibold underline disabled:opacity-50" onClick={() => setDraft(blankActivity(date))}>+ Add activity</button>
                 )}
               </div>
             </section>

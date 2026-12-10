@@ -18,7 +18,7 @@ type Props = {
   days: string[];
   dayLabel: (date: string) => string;
   currency: string;
-  onSave: (a: Activity) => void;
+  onSave: (a: Activity) => Promise<boolean>;
   onCancel: () => void;
 };
 
@@ -26,28 +26,42 @@ export function ActivityForm({ initial, days, dayLabel, currency, onSave, onCanc
   // An out-of-range activity must be moved onto a trip day before saving.
   const [a, setA] = useState(() => (days.includes(initial.date) ? initial : { ...initial, date: days[0] }));
   const [errors, setErrors] = useState<string[]>([]);
+  const [pending, setPending] = useState(false);
   const set = (patch: Partial<Activity>) => setA((v) => ({ ...v, ...patch }));
   const text = (key: "title" | "location" | "address" | "bookingRef", label: string) => (
     <label className="font-semibold">{label}
-      <input className={field} value={a[key]} onChange={(e) => set({ [key]: e.target.value })} />
+      <input
+        className={field}
+        maxLength={key === "title" ? 120 : key === "location" ? 300 : key === "address" ? 500 : 200}
+        value={a[key]}
+        onChange={(e) => set({ [key]: e.target.value })}
+      />
     </label>
   );
   const area = (key: "description" | "notes", label: string) => (
     <label className="font-semibold sm:col-span-2">{label}
-      <textarea rows={2} className={field} value={a[key]} onChange={(e) => set({ [key]: e.target.value })} />
+      <textarea rows={2} maxLength={4000} className={field} value={a[key]} onChange={(e) => set({ [key]: e.target.value })} />
     </label>
   );
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     const clean = { ...a, title: a.title.trim() };
     const found = validateActivity(clean);
     if (found.length) return setErrors(found);
-    onSave(clean);
+    setPending(true);
+    setErrors([]);
+    try {
+      await onSave(clean);
+    } catch {
+      setErrors(["Activity couldn't be saved. Please retry."]);
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-3 rounded-2xl bg-white/80 p-4 sm:grid-cols-2">
+    <form onSubmit={submit} noValidate aria-busy={pending} className="grid gap-3 rounded-2xl bg-white/80 p-4 sm:grid-cols-2">
       {text("title", "Activity")}
       <label className="font-semibold">Category
         <select className={field} value={a.category} onChange={(e) => set({ category: e.target.value as Activity["category"] })}>
@@ -80,8 +94,10 @@ export function ActivityForm({ initial, days, dayLabel, currency, onSave, onCanc
         </ul>
       )}
       <div className="flex gap-4 sm:col-span-2">
-        <button type="submit" className="rounded-full bg-(--primary) px-5 py-2 font-semibold text-(--on-primary)">Save activity</button>
-        <button type="button" className="underline" onClick={onCancel}>Cancel</button>
+        <button type="submit" disabled={pending} className="rounded-full bg-(--primary) px-5 py-2 font-semibold text-(--on-primary) disabled:opacity-50">
+          {pending ? "Saving…" : "Save activity"}
+        </button>
+        <button type="button" disabled={pending} className="underline disabled:opacity-50" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );

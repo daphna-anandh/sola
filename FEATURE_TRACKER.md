@@ -9,9 +9,9 @@ Detailed checkboxes live in [PLAN.md](PLAN.md).
 | M2. Trips (saved in the browser for now) | Done |
 | M3. Basic itinerary | Done |
 | M4. Packing | In review |
-| M5. Accounts and database | Not started |
-| M6. First AI feature: packing suggestions | Not started |
-| M7. Dashboards | Not started |
+| M5. Accounts and database | In progress |
+| M6. First AI feature: packing suggestions | In progress |
+| M7. Dashboards | In progress |
 | M8. Richer itinerary | Not started |
 | M9. Wardrobe and outfits | Not started |
 | M10. Inspiration boards | Not started |

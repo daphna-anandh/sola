@@ -9,6 +9,8 @@ export function SiteHeader() {
         <Link href="/dashboard" className="hover:underline">My trips</Link>
         <Link href="/features" className="hover:underline">Features</Link>
         <Link href="/themes" className="hover:underline">Themes</Link>
+        <Link href="/login" className="hover:underline">Log in</Link>
+        <Link href="/signup" className="hover:underline">Sign up</Link>
       </nav>
     </header>
   );

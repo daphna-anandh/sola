@@ -1,30 +1,58 @@
 "use client";
 
-// Trips live in this browser for now. M5 swaps this file for Supabase.
 import { useSyncExternalStore } from "react";
+import {
+  deleteTripAction,
+  listTripsAction,
+  saveTripAction,
+} from "@/app/actions/trips";
+import { tripSchema } from "@/lib/trip-schema";
 import type { Trip, TripInput } from "@/types/trip";
 
-const KEY = "sola.trips.v1";
+const LEGACY_KEY = "sola.trips.v1";
 export type State = { trips: Trip[]; error: string };
+export type LegacyTrips = { trips: Trip[]; error: string };
 
 let cache: State | null = null;
+let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
+let legacyCache: LegacyTrips | null = null;
+const legacyListeners = new Set<() => void>();
 
-function read(): State {
-  try {
-    const data = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    if (!Array.isArray(data)) throw new Error("bad data");
-    return { trips: data, error: "" };
-  } catch {
-    return { trips: [], error: "Your saved trips couldn't be read in this browser. Nothing has been overwritten." };
+const emit = () => listeners.forEach((listener) => listener());
+
+export async function refreshTrips(): Promise<string> {
+  if (loading) {
+    await loading;
+    return cache?.error ?? "";
   }
-}
 
-const emit = () => listeners.forEach((l) => l());
+  loading = (async () => {
+    try {
+      const result = await listTripsAction();
+      cache = { trips: result.trips, error: result.error ?? "" };
+    } catch {
+      cache = {
+        trips: cache?.trips ?? [],
+        error: "Your trips couldn't be loaded. Check your connection and retry.",
+      };
+    }
+    emit();
+  })().finally(() => {
+    loading = null;
+  });
+
+  await loading;
+  return cache?.error ?? "";
+}
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  const onStorage = () => { cache = null; listener(); };
+  if (!cache) void refreshTrips();
+  const onStorage = () => {
+    cache = null;
+    void refreshTrips();
+  };
   window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
@@ -34,40 +62,135 @@ function subscribe(listener: () => void) {
 
 /** null while loading */
 export function useTrips(): State | null {
-  return useSyncExternalStore(subscribe, () => (cache ??= read()), () => null);
+  return useSyncExternalStore(subscribe, () => cache, () => null);
 }
 
-function write(change: (trips: Trip[]) => Trip[]) {
-  const current = read();
-  if (current.error) throw new Error(current.error);
-  const trips = change(current.trips);
-  try {
-    localStorage.setItem(KEY, JSON.stringify(trips));
-  } catch {
-    throw new Error("Couldn't save. Browser storage may be full or blocked, so try a smaller cover photo.");
-  }
-  cache = { trips, error: "" };
+function getLegacySnapshot() {
+  return legacyCache ??= readLegacyTrips();
+}
+
+function subscribeLegacy(listener: () => void) {
+  legacyListeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === LEGACY_KEY || event.key === null) {
+      legacyCache = null;
+      listener();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    legacyListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export function useLegacyTrips(): LegacyTrips | null {
+  return useSyncExternalStore(subscribeLegacy, getLegacySnapshot, () => null);
+}
+
+function replaceTrip(trip: Trip) {
+  if (!cache) return;
+  const exists = cache.trips.some((item) => item.id === trip.id);
+  cache = {
+    trips: exists
+      ? cache.trips.map((item) => item.id === trip.id ? trip : item)
+      : [...cache.trips, trip],
+    error: "",
+  };
   emit();
 }
 
-export function createTrip(input: TripInput) {
-  const id = crypto.randomUUID();
-  write((all) => [...all, { ...input, id, archived: false }]);
-  return id;
+async function save(trip: Trip) {
+  const result = await saveTripAction(trip);
+  if (result.error) throw new Error(result.error);
 }
 
-export const updateTrip = (id: string, patch: Partial<Trip>) =>
-  write((all) => all.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+export async function createTrip(input: TripInput) {
+  const trip: Trip = {
+    ...input,
+    id: crypto.randomUUID(),
+    archived: false,
+    activities: [],
+    packing: [],
+  };
+  await save(trip);
+  replaceTrip(trip);
+  return trip.id;
+}
 
-export const deleteTrip = (id: string) => write((all) => all.filter((t) => t.id !== id));
+export async function updateTrip(id: string, patch: Partial<Trip>) {
+  const current = cache?.trips.find((trip) => trip.id === id);
+  if (!current) throw new Error("That trip is no longer available. Refresh and try again.");
+  const updated = { ...current, ...patch };
+  await save(updated);
+  replaceTrip(updated);
+}
 
-export const duplicateTrip = (id: string) =>
-  write((all) => {
-    const t = all.find((x) => x.id === id);
-    if (!t) return all;
-    return [...all, {
-      ...t, id: crypto.randomUUID(), name: `${t.name} (copy)`, archived: false,
-      activities: t.activities?.map((a) => ({ ...a, done: false })),
-      packing: t.packing?.map((i) => ({ ...i, packed: false })),
-    }];
-  });
+export async function deleteTrip(id: string) {
+  const result = await deleteTripAction(id);
+  if (result.error) throw new Error(result.error);
+  if (!cache) return;
+  cache = { trips: cache.trips.filter((trip) => trip.id !== id), error: "" };
+  emit();
+}
+
+export async function duplicateTrip(id: string) {
+  const trip = cache?.trips.find((item) => item.id === id);
+  if (!trip) throw new Error("That trip is no longer available. Refresh and try again.");
+  const copy: Trip = {
+    ...trip,
+    id: crypto.randomUUID(),
+    name: `${trip.name} (copy)`,
+    archived: false,
+    activities: trip.activities?.map((activity) => ({
+      ...activity,
+      id: crypto.randomUUID(),
+      done: false,
+    })),
+    packing: trip.packing?.map((item) => ({
+      ...item,
+      id: crypto.randomUUID(),
+      packed: false,
+    })),
+  };
+  await save(copy);
+  replaceTrip(copy);
+  return copy.id;
+}
+
+export function readLegacyTrips(): LegacyTrips {
+  try {
+    const raw = localStorage.getItem(LEGACY_KEY);
+    if (raw === null) return { trips: [], error: "" };
+    const parsed = tripSchema.array().safeParse(JSON.parse(raw));
+    if (!parsed.success) {
+      return {
+        trips: [],
+        error: "Some browser-saved trips need attention before they can be imported. They remain on this device.",
+      };
+    }
+    return { trips: parsed.data, error: "" };
+  } catch {
+    return {
+      trips: [],
+      error: "Your browser-saved trips couldn't be read. They remain on this device.",
+    };
+  }
+}
+
+export async function importLegacyTrips(trips: Trip[]): Promise<string> {
+  for (const trip of trips) {
+    try {
+      await save(trip);
+    } catch (error) {
+      return error instanceof Error ? error.message : "A trip couldn't be imported. Your browser copy is unchanged.";
+    }
+  }
+  return "";
+}
+
+export function clearLegacyTrips() {
+  localStorage.removeItem(LEGACY_KEY);
+  legacyCache = { trips: [], error: "" };
+  legacyListeners.forEach((listener) => listener());
+}

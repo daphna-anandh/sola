@@ -1,6 +1,9 @@
-export type ThemeId =
-  | "tropical" | "winter" | "mediterranean" | "romance"
-  | "spring" | "desert" | "city" | "nature";
+export const themeIds = [
+  "tropical", "winter", "mediterranean", "romance",
+  "spring", "desert", "city", "nature",
+] as const;
+
+export type ThemeId = (typeof themeIds)[number];
 
 export type Theme = {
   id: ThemeId;

@@ -131,12 +131,12 @@ Each theme config holds: primary, secondary, background, accent and text colours
 - [ ] Profile: picture, display name, username, home currency, units, travel, dietary and accessibility preferences
 - [ ] Settings, privacy settings, privacy policy, terms
 - [ ] Account deletion and data export
-- [ ] Tables: profiles, trips, trip_members, destinations, trip_days, activities, packing_items
-- [ ] UUID keys, foreign keys, timestamps, indexes, constraints, soft delete where useful
-- [ ] Theme column accepts only the eight IDs
-- [ ] Row Level Security, protected routes, server-side permission checks, sessions
+- [x] Tables: profiles, trips, trip_members, destinations, trip_days, activities, packing_items
+- [x] UUID keys, foreign keys, timestamps, indexes, constraints, soft delete where useful
+- [x] Theme column accepts only the eight IDs
+- [x] Row Level Security, protected routes, server-side permission checks, sessions
 - [ ] Private storage buckets, signed URLs, file type and size limits, access checks, compression, thumbnails, upload progress, delete
-- [ ] Move browser data into the database
+- [x] Move browser data into the database (with an explicit browser-to-account import)
 
 **Done when:** your trips follow you across devices and a second account cannot see them.
 
@@ -149,9 +149,9 @@ Each theme config holds: primary, secondary, background, accent and text colours
 **Done when:** three beach days suggests swimwear and sunscreen, and nothing saves until you approve.
 
 #### M7. Dashboards
-- [ ] My dashboard: all trips
+- [x] My dashboard: all trips
 - [ ] Profile stats from real records: trips, countries, destinations, upcoming, completed, memories
-- [ ] Trip overview: cover, name, destination, countdown, dates, itinerary preview, packing progress, quick buttons
+- [x] Trip overview: cover, name, destination, countdown, dates, itinerary preview, packing progress, quick buttons
 - [ ] Later milestones add: weather, budget, outfits, bookings, inspiration, journal and photo previews
 
 **Done when:** every number on screen comes from the database.

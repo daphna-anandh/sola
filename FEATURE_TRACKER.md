@@ -6,8 +6,8 @@ Detailed checkboxes live in [PLAN.md](PLAN.md).
 |---|---|
 | M0. Setup | Done |
 | M1. Brand, themes, landing | Done |
-| M2. Trips (saved in the browser for now) | In review |
-| M3. Basic itinerary | Not started |
+| M2. Trips (saved in the browser for now) | Done |
+| M3. Basic itinerary | In review |
 | M4. Packing | Not started |
 | M5. Accounts and database | Not started |
 | M6. First AI feature: packing suggestions | Not started |

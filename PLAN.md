@@ -99,13 +99,13 @@ Each theme config holds: primary, secondary, background, accent and text colours
 **Done when:** the gallery previews all eight.
 
 #### M2. Trips (saved in the browser for now)
-- [ ] Create, edit, delete (with confirmation), duplicate, archive
-- [ ] Fields: name, destination(s), start and end date, solo or group, theme, cover image, budget, currency, description
-- [ ] Multiple destinations and multiple trips
-- [ ] Status: Planning, Upcoming, Ongoing, Completed, Archived
-- [ ] Countdown, days remaining, automatic duration
-- [ ] Theme-specific default cover
-- [ ] Overlapping dates allowed, with a gentle flag
+- [x] Create, edit, delete (with confirmation), duplicate, archive
+- [x] Fields: name, destination(s), start and end date, solo or group, theme, cover image, budget, currency, description
+- [x] Multiple destinations and multiple trips
+- [x] Status: Planning, Upcoming, Ongoing, Completed, Archived
+- [x] Countdown, days remaining, automatic duration
+- [x] Theme-specific default cover
+- [x] Overlapping dates allowed, with a gentle flag
 
 **Done when:** two trips with different themes survive a refresh.
 

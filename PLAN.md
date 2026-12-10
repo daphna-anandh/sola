@@ -119,10 +119,10 @@ Each theme config holds: primary, secondary, background, accent and text colours
 **Done when:** a full day can be planned and rearranged.
 
 #### M4. Packing
-- [ ] Categories: clothing, toiletries, accessories, electronics, documents, medication, footwear, other
-- [ ] Pre-filled suggestions, custom items, quantity, notes, important flag
-- [ ] Edit, remove, mark packed, completion percentage
-- [ ] Reusable templates, duplicate warning
+- [x] Categories: clothing, toiletries, accessories, electronics, documents, medication, footwear, other
+- [x] Pre-filled suggestions, custom items, quantity, notes, important flag
+- [x] Edit, remove, mark packed, completion percentage
+- [x] Reusable templates, duplicate warning
 
 **Done when:** v0.1 is usable for a real trip.
 

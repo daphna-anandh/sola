@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { themes } from "@/config/themes";
+import { percentPacked } from "@/lib/packing";
 import { useTrips } from "@/lib/store";
 import { countdown, duration, localToday, overlapping, status } from "@/lib/trips";
 import { themeVars } from "../ThemePreview";
@@ -60,9 +61,14 @@ export function TripView({ editing = false }: { editing?: boolean }) {
         </dl>
         {trip.description && <p className="whitespace-pre-wrap break-words">{trip.description}</p>}
         {clashes.length > 0 && <p>💭 Dates overlap with {clashes.map((c) => c.name).join(", ")}</p>}
-        <Link href={`/trips/${trip.id}/itinerary`} className="self-start rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
-          Open itinerary
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href={`/trips/${trip.id}/itinerary`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
+            Open itinerary
+          </Link>
+          <Link href={`/trips/${trip.id}/packing`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
+            Packing · {percentPacked(trip.packing ?? [])}%
+          </Link>
+        </div>
         <TripActions trip={trip} onDeleted={() => router.push("/dashboard")} />
       </main>
     </div>

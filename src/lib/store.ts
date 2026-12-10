@@ -64,5 +64,10 @@ export const deleteTrip = (id: string) => write((all) => all.filter((t) => t.id 
 export const duplicateTrip = (id: string) =>
   write((all) => {
     const t = all.find((x) => x.id === id);
-    return t ? [...all, { ...t, id: crypto.randomUUID(), name: `${t.name} (copy)`, archived: false }] : all;
+    if (!t) return all;
+    return [...all, {
+      ...t, id: crypto.randomUUID(), name: `${t.name} (copy)`, archived: false,
+      activities: t.activities?.map((a) => ({ ...a, done: false })),
+      packing: t.packing?.map((i) => ({ ...i, packed: false })),
+    }];
   });

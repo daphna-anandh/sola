@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { themes } from "@/config/themes";
+import { AIPackingSuggestions } from "@/components/packing/AIPackingSuggestions";
 import { addMissing, hasItem, percentPacked, suggestions } from "@/lib/packing";
 import { updateTrip, useTrips } from "@/lib/store";
 import { readTemplates, writeTemplates } from "@/lib/templates";
@@ -81,6 +82,7 @@ export function Packing() {
   const items = trip.packing ?? [];
   const percent = percentPacked(items);
   const saved = templates ?? readTemplates();
+  const activityCategories = [...new Set((trip.activities ?? []).filter((activity) => !activity.done).map((activity) => activity.category))];
 
   function commit(packing: PackingItem[], done: string) {
     try {
@@ -104,10 +106,14 @@ export function Packing() {
     return ok;
   }
 
-  function addMany(drafts: PackingTemplate["items"]) {
+  function addMany(drafts: PackingTemplate["items"]): boolean {
     const next = addMissing(items, drafts, () => crypto.randomUUID());
     const n = next.length - items.length;
-    commit(next, n ? `Added ${n} ${n === 1 ? "item" : "items"}.` : "Everything there is already on your list.");
+    if (!n) {
+      setMessage("Everything there is already on your list.");
+      return true;
+    }
+    return commit(next, `Added ${n} ${n === 1 ? "item" : "items"}.`);
   }
 
   function keep(next: PackingTemplate[], done: string) {
@@ -148,6 +154,12 @@ export function Packing() {
         <button className="self-start font-semibold underline" onClick={() => addMany(suggestions(duration(trip.startDate, trip.endDate)))}>
           ✨ Add starter suggestions
         </button>
+        <AIPackingSuggestions
+          tripId={trip.id}
+          durationDays={duration(trip.startDate, trip.endDate)}
+          activityCategories={activityCategories}
+          onAdd={addMany}
+        />
 
         {packingCategories.map((category) => {
           const list = items.filter((i) => i.category === category);

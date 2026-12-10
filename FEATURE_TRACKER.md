@@ -10,7 +10,7 @@ Detailed checkboxes live in [PLAN.md](PLAN.md).
 | M3. Basic itinerary | Done |
 | M4. Packing | In review |
 | M5. Accounts and database | In progress |
-| M6. First AI feature: packing suggestions | Not started |
+| M6. First AI feature: packing suggestions | In progress |
 | M7. Dashboards | Not started |
 | M8. Richer itinerary | Not started |
 | M9. Wardrobe and outfits | Not started |

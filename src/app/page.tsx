@@ -1,10 +1,19 @@
+import Link from "next/link";
+import { ThemePreview } from "@/components/ThemePreview";
+import { themes } from "@/config/themes";
+
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-      <span aria-hidden className="text-5xl">🐚</span>
-      <h1 className="font-serif text-7xl tracking-wide">SOLA</h1>
-      <p className="font-serif text-2xl text-accent">Every trip deserves its own story.</p>
-      <p className="max-w-sm">Planning, packing and memories in one little place. Coming soon.</p>
+    <main className="mx-auto flex w-full max-w-5xl flex-col items-center gap-12 px-6 py-12 text-center">
+      <section className="flex flex-col items-center gap-5">
+        <p aria-hidden className="text-4xl">🐚</p>
+        <h1 className="max-w-2xl font-serif text-5xl sm:text-6xl">Every trip deserves its own story.</h1>
+        <p className="max-w-md text-lg">Plan it, pack for it and remember it, all in one little place. We are building it now.</p>
+        <Link href="/themes" className="rounded-full bg-accent px-6 py-3 font-semibold text-white">Peek at the themes</Link>
+      </section>
+      <section aria-label="Theme examples" className="grid w-full gap-6 sm:grid-cols-2">
+        {themes.slice(0, 2).map((t) => <ThemePreview key={t.id} theme={t} />)}
+      </section>
     </main>
   );
 }

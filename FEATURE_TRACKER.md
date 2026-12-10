@@ -4,8 +4,8 @@ Detailed checkboxes live in [PLAN.md](PLAN.md).
 
 | Milestone | Status |
 |---|---|
-| M0. Setup | In progress (Vercel deploy left) |
-| M1. Brand, themes, landing | Not started |
+| M0. Setup | Done |
+| M1. Brand, themes, landing | In review |
 | M2. Trips (saved in the browser for now) | Not started |
 | M3. Basic itinerary | Not started |
 | M4. Packing | Not started |

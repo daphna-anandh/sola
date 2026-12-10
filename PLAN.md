@@ -84,17 +84,17 @@ Each theme config holds: primary, secondary, background, accent and text colours
 ### Release 1: Functional SOLA
 
 #### M0. Setup
-- [ ] GitHub repo, Next.js + TypeScript + Tailwind
-- [ ] Folders: `public/` (images, themes, illustrations, icons), `src/` (app, components, lib, hooks, types, config/themes, styles), `supabase/` (migrations, seed.sql), `tests/` (unit, integration, e2e)
-- [ ] `.env.example`, `.gitignore`, `README.md`, `PROJECT_SPEC.md`, `FEATURE_TRACKER.md`
-- [ ] Connect Vercel, deploy
+- [x] GitHub repo, Next.js + TypeScript + Tailwind
+- [x] Folders: `public/` (images, themes, illustrations, icons), `src/` (app, components, lib, hooks, types, config/themes, styles), `supabase/` (migrations, seed.sql), `tests/` (unit, integration, e2e)
+- [x] `.env.example`, `.gitignore`, `README.md`, `PROJECT_SPEC.md`, `FEATURE_TRACKER.md`
+- [x] Connect Vercel, deploy
 
 **Done when:** a blank SOLA page is live.
 
 #### M1. Brand, themes, landing
-- [ ] Global design system and logo
-- [ ] All eight theme configs (Tropical and Winter fully illustrated first)
-- [ ] Landing, features and theme gallery pages
+- [x] Global design system and logo
+- [x] All eight theme configs (first-pass art; richer illustrations still to do in M19)
+- [x] Landing, features and theme gallery pages
 
 **Done when:** the gallery previews all eight.
 

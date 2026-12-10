@@ -38,7 +38,7 @@ export function TripForm({ trip }: { trip?: Trip }) {
     setBusy(false);
   }
 
-  function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
     // Only the form's own fields, so an older copy of the trip never overwrites its activities.
     const own = Object.fromEntries(Object.keys(blank).map((k) => [k, values[k as keyof TripInput]])) as TripInput;
@@ -49,16 +49,23 @@ export function TripForm({ trip }: { trip?: Trip }) {
     };
     const found = validate(clean);
     if (found.length) return setErrors(found);
+    setBusy(true);
     try {
-      let id = trip?.id;
-      if (id) updateTrip(id, clean);
-      else id = createTrip(clean);
+      let id: string;
+      if (trip) {
+        id = trip.id;
+        await updateTrip(id, clean);
+      } else {
+        id = await createTrip(clean);
+      }
       // Next.js keeps this page around after leaving, so clear the new-trip form.
       setValues(trip ? clean : blank);
       setErrors([]);
       router.push(`/trips/${id}?saved=1`);
     } catch (err) {
       setErrors([err instanceof Error ? err.message : "Couldn't save."]);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -66,9 +73,10 @@ export function TripForm({ trip }: { trip?: Trip }) {
     <div style={themeVars(theme)} className="flex-1">
       <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-6 py-10">
         <h1 className="font-serif text-4xl">{trip ? "Edit trip" : "New trip"}</h1>
+        <fieldset disabled={busy} className="contents">
 
         <label className="font-semibold">Trip name
-          <input className={field} value={values.name} placeholder="Summer in Bali" onChange={(e) => set({ name: e.target.value })} />
+          <input className={field} maxLength={120} value={values.name} placeholder="Summer in Bali" onChange={(e) => set({ name: e.target.value })} />
         </label>
 
         <fieldset className="flex flex-col gap-2">
@@ -76,7 +84,7 @@ export function TripForm({ trip }: { trip?: Trip }) {
           {values.destinations.map((d, i) => (
             <div key={i} className="flex items-center gap-2">
               <input
-                className={field} aria-label={`Destination ${i + 1}`} value={d} placeholder="City or country"
+                className={field} maxLength={120} aria-label={`Destination ${i + 1}`} value={d} placeholder="City or country"
                 onChange={(e) => set({ destinations: values.destinations.map((x, j) => (j === i ? e.target.value : x)) })}
               />
               {values.destinations.length > 1 && (
@@ -141,7 +149,7 @@ export function TripForm({ trip }: { trip?: Trip }) {
         </div>
 
         <label className="font-semibold">Description
-          <textarea className={field} rows={3} value={values.description} placeholder="Optional" onChange={(e) => set({ description: e.target.value })} />
+          <textarea className={field} rows={3} maxLength={4000} value={values.description} placeholder="Optional" onChange={(e) => set({ description: e.target.value })} />
         </label>
 
         {errors.length > 0 && (
@@ -152,11 +160,12 @@ export function TripForm({ trip }: { trip?: Trip }) {
 
         <div className="flex items-center gap-4">
           <button type="submit" disabled={busy} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary) disabled:opacity-50">
-            {trip ? "Save changes" : "Create trip"}
+            {busy ? "Saving…" : trip ? "Save changes" : "Create trip"}
           </button>
           <Link href={trip ? `/trips/${trip.id}` : "/dashboard"} className="underline"
             onClick={() => { setValues(trip ?? blank); setErrors([]); }}>Cancel</Link>
         </div>
+        </fieldset>
       </form>
     </div>
   );

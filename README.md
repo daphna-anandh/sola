@@ -21,9 +21,15 @@ settings. Keep `NEXT_PUBLIC_SITE_URL` set to the URL where the app is running
 (for local development, `http://localhost:3000`). Configure that same URL in
 Supabase Auth's allowed redirect URLs so confirmation links can return to SOLA.
 
-The current M5 step adds email sign-up and sign-in. Password reset, sign-out,
-route protection, profile data, and moving browser-stored trips into Supabase
-are still to come.
+M5's account foundation includes email sign-up and sign-in, protected trip
+routes, profile and trip tables with row-level security, and server-validated
+trip persistence. Apply the migrations in `supabase/migrations/` to your
+Supabase project in filename order. Existing trips saved by M2–M4 stay in the
+browser until you choose **Import trips from this browser** on the dashboard;
+SOLA keeps the browser copy until the database import is verified.
+
+Password reset, sign-out, profile/settings screens, account deletion, data
+export, and private image storage remain to come in M5.
 
 ## AI packing suggestions
 
@@ -33,12 +39,13 @@ before enabling it. OpenAI says API content is not used for training by default,
 but abuse-monitoring logs may retain prompts and responses for up to 30 days
 ([data controls](https://developers.openai.com/api/docs/guides/your-data)).
 
-Apply `supabase/migrations/20261210235900_ai_packing_events.sql` to your Supabase
-project before using AI suggestions. It creates per-user request limits
-(5 requests per hour) and stores only review metadata, not prompts or packing
-item names. Users must consent before a request; only trip length, activity
-categories, and selected preset preferences are sent to OpenAI. Suggestions
-remain editable and are not saved to the packing list until approved.
+Apply all migrations in `supabase/migrations/` in filename order before using
+AI suggestions. The AI migration creates per-user request limits (5 requests
+per hour) and stores only review metadata, not prompts or packing item names;
+the M5 migration adds trip-access checks to those RPCs. Users must consent
+before a request; only trip length, activity categories, and selected preset
+preferences are sent to OpenAI. Suggestions remain editable and are not saved
+to the packing list until approved.
 
 ## Docs
 

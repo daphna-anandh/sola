@@ -32,6 +32,10 @@ export function TripView({ editing = false }: { editing?: boolean }) {
   const theme = themes.find((t) => t.id === trip.theme) ?? themes[0];
   const today = localToday();
   const days = duration(trip.startDate, trip.endDate);
+  const activities = [...(trip.activities ?? [])]
+    .filter((activity) => activity.date >= trip.startDate && activity.date <= trip.endDate)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+  const activityPreview = activities.slice(0, 3);
   const clashes = trip.archived ? [] : overlapping(trip, state.trips);
   const date = (d: string) =>
     new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -61,6 +65,29 @@ export function TripView({ editing = false }: { editing?: boolean }) {
         </dl>
         {trip.description && <p className="whitespace-pre-wrap break-words">{trip.description}</p>}
         {clashes.length > 0 && <p>💭 Dates overlap with {clashes.map((c) => c.name).join(", ")}</p>}
+        <section aria-labelledby="itinerary-preview-title" className="rounded-3xl bg-white/70 p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="itinerary-preview-title" className="font-serif text-2xl">Itinerary preview</h2>
+            <span className="text-sm">{activities.length} {activities.length === 1 ? "activity" : "activities"} planned</span>
+          </div>
+          {activityPreview.length === 0 ? (
+            <p className="mt-3 text-sm">No activities planned yet. Add the first stop to your itinerary.</p>
+          ) : (
+            <ol className="mt-3 flex flex-col gap-3">
+              {activityPreview.map((activity) => (
+                <li key={activity.id} className="rounded-2xl bg-white p-3">
+                  <p className="font-semibold">{activity.title}</p>
+                  <p className="text-sm">
+                    {date(activity.date)}
+                    {activity.start && ` · ${activity.start}${activity.end ? `–${activity.end}` : ""}`}
+                    {` · ${activity.category}`}
+                  </p>
+                  {activity.location && <p className="text-sm">{activity.location}</p>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
         <div className="flex flex-wrap gap-3">
           <Link href={`/trips/${trip.id}/itinerary`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
             Open itinerary

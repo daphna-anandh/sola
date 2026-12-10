@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { themes } from "@/config/themes";
 import { AIPackingSuggestions } from "@/components/packing/AIPackingSuggestions";
 import { addMissing, hasItem, percentPacked, suggestions } from "@/lib/packing";
@@ -15,24 +15,32 @@ import { themeVars } from "../ThemePreview";
 const field = "mt-1 w-full rounded-xl border border-black/20 bg-white px-3 py-2 font-normal text-[#23414a]";
 const blank: PackingItem = { id: "", name: "", category: "Clothing", quantity: 1, notes: "", important: false, packed: false };
 
-function ItemForm({ initial, onSave, onCancel }: { initial: PackingItem; onSave: (i: PackingItem) => boolean; onCancel?: () => void }) {
+function ItemForm({ initial, onSave, onCancel }: { initial: PackingItem; onSave: (i: PackingItem) => Promise<boolean>; onCancel?: () => void }) {
   const [item, setItem] = useState(initial);
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
   const set = (patch: Partial<PackingItem>) => setItem((v) => ({ ...v, ...patch }));
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     const clean = { ...item, name: item.name.trim() };
     if (!clean.name) return setError("Name the item first.");
     if (!Number.isInteger(clean.quantity) || clean.quantity < 1) return setError("Quantity must be a whole number, 1 or more.");
     setError("");
-    if (onSave(clean) && !initial.id) setItem({ ...blank, category: clean.category });
+    setPending(true);
+    try {
+      if (await onSave(clean) && !initial.id) setItem({ ...blank, category: clean.category });
+    } catch {
+      setError("Item couldn't be saved. Please retry.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid grid-cols-2 gap-3 rounded-2xl bg-white/80 p-4">
+    <form onSubmit={submit} noValidate aria-busy={pending} className="grid grid-cols-2 gap-3 rounded-2xl bg-white/80 p-4">
       <label className="col-span-2 font-semibold">Item
-        <input className={field} value={item.name} onChange={(e) => set({ name: e.target.value })} />
+        <input className={field} maxLength={80} value={item.name} onChange={(e) => set({ name: e.target.value })} />
       </label>
       <label className="font-semibold">Category
         <select className={field} value={item.category} onChange={(e) => set({ category: e.target.value as PackingItem["category"] })}>
@@ -43,17 +51,17 @@ function ItemForm({ initial, onSave, onCancel }: { initial: PackingItem; onSave:
         <input type="number" min="1" className={field} value={item.quantity || ""} onChange={(e) => set({ quantity: Number(e.target.value) })} />
       </label>
       <label className="col-span-2 font-semibold">Notes
-        <input className={field} value={item.notes} onChange={(e) => set({ notes: e.target.value })} />
+        <input className={field} maxLength={4000} value={item.notes} onChange={(e) => set({ notes: e.target.value })} />
       </label>
       <label className="col-span-2 flex items-center gap-2">
         <input type="checkbox" checked={item.important} onChange={(e) => set({ important: e.target.checked })} /> Important
       </label>
       {error && <p role="alert" className="col-span-2 text-red-800">{error}</p>}
       <div className="col-span-2 flex gap-4">
-        <button type="submit" className="rounded-full bg-(--primary) px-5 py-2 font-semibold text-(--on-primary)">
-          {initial.id ? "Save item" : "Add item"}
+        <button type="submit" disabled={pending} className="rounded-full bg-(--primary) px-5 py-2 font-semibold text-(--on-primary) disabled:opacity-50">
+          {pending ? "Saving…" : initial.id ? "Save item" : "Add item"}
         </button>
-        {onCancel && <button type="button" className="underline" onClick={onCancel}>Cancel</button>}
+        {onCancel && <button type="button" disabled={pending} className="underline disabled:opacity-50" onClick={onCancel}>Cancel</button>}
       </div>
     </form>
   );
@@ -64,6 +72,8 @@ export function Packing() {
   const state = useTrips();
   const [editing, setEditing] = useState("");
   const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [templates, setTemplates] = useState<PackingTemplate[] | null>(null);
   const [templateName, setTemplateName] = useState("");
 
@@ -84,29 +94,35 @@ export function Packing() {
   const saved = templates ?? readTemplates();
   const activityCategories = [...new Set((trip.activities ?? []).filter((activity) => !activity.done).map((activity) => activity.category))];
 
-  function commit(packing: PackingItem[], done: string) {
+  async function commit(packing: PackingItem[], done: string) {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    setSaving(true);
     try {
-      updateTrip(tripId, { packing });
+      await updateTrip(tripId, { packing });
       setMessage(done);
       return true;
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Couldn't save.");
       return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   }
 
-  function save(item: PackingItem) {
+  async function save(item: PackingItem) {
     const renamed = items.find((i) => i.id === item.id)?.name !== item.name;
     if (renamed && hasItem(items, item.name, item.id) && !window.confirm(`"${item.name}" is already on your list. Add it anyway?`)) return false;
     const next = item.id
       ? items.map((i) => (i.id === item.id ? { ...item, packed: i.packed } : i))
       : [...items, { ...item, id: crypto.randomUUID() }];
-    const ok = commit(next, item.id ? "Item saved." : `Added ${item.name}.`);
+    const ok = await commit(next, item.id ? "Item saved." : `Added ${item.name}.`);
     if (ok) setEditing("");
     return ok;
   }
 
-  function addMany(drafts: PackingTemplate["items"]): boolean {
+  async function addMany(drafts: PackingTemplate["items"]): Promise<boolean> {
     const next = addMissing(items, drafts, () => crypto.randomUUID());
     const n = next.length - items.length;
     if (!n) {
@@ -151,7 +167,7 @@ export function Packing() {
         <p role="status" className="sticky top-2 z-10 empty:hidden rounded-xl bg-white p-3 text-[#23414a] shadow">{message}</p>
 
         {items.length === 0 && <p>Your suitcase is empty. Add your own items or start with suggestions.</p>}
-        <button className="self-start font-semibold underline" onClick={() => addMany(suggestions(duration(trip.startDate, trip.endDate)))}>
+          <button disabled={saving} className="self-start font-semibold underline disabled:opacity-50" onClick={() => void addMany(suggestions(duration(trip.startDate, trip.endDate)))}>
           ✨ Add starter suggestions
         </button>
         <AIPackingSuggestions
@@ -176,7 +192,8 @@ export function Packing() {
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-white/70 px-4 py-3">
                         <label className="flex min-w-40 flex-1 items-center gap-3">
                           <input type="checkbox" className="size-4" checked={i.packed}
-                            onChange={() => commit(items.map((x) => (x.id === i.id ? { ...x, packed: !x.packed } : x)), "")} />
+                            disabled={saving}
+                            onChange={() => void commit(items.map((x) => (x.id === i.id ? { ...x, packed: !x.packed } : x)), "")} />
                           <span className="min-w-0 break-words">
                             <span className={i.packed ? "line-through opacity-60" : ""}>{i.name}</span>
                             {i.quantity > 1 && <span> × {i.quantity}</span>}
@@ -184,9 +201,9 @@ export function Packing() {
                             {i.notes && <span className="block text-sm italic">{i.notes}</span>}
                           </span>
                         </label>
-                        <button className="text-sm font-semibold underline" aria-label={`Edit ${i.name}`} onClick={() => setEditing(i.id)}>Edit</button>
-                        <button className="text-sm font-semibold underline" aria-label={`Remove ${i.name}`} onClick={() => {
-                          if (window.confirm(`Remove "${i.name}"?`)) commit(items.filter((x) => x.id !== i.id), "Removed.");
+                        <button disabled={saving} className="text-sm font-semibold underline disabled:opacity-50" aria-label={`Edit ${i.name}`} onClick={() => setEditing(i.id)}>Edit</button>
+                        <button disabled={saving} className="text-sm font-semibold underline disabled:opacity-50" aria-label={`Remove ${i.name}`} onClick={() => {
+                          if (window.confirm(`Remove "${i.name}"?`)) void commit(items.filter((x) => x.id !== i.id), "Removed.");
                         }}>Remove</button>
                       </div>
                     )}
@@ -215,7 +232,7 @@ export function Packing() {
             {saved.map((t) => (
               <li key={t.name} className="flex flex-wrap items-center gap-4 rounded-2xl bg-white/70 px-4 py-3">
                 <span className="flex-1 break-words">{t.name} ({t.items.length})</span>
-                <button className="font-semibold underline" aria-label={`Use ${t.name}`} onClick={() => addMany(t.items)}>Use</button>
+                <button disabled={saving} className="font-semibold underline disabled:opacity-50" aria-label={`Use ${t.name}`} onClick={() => void addMany(t.items)}>Use</button>
                 <button className="font-semibold underline" aria-label={`Delete template ${t.name}`} onClick={() => {
                   if (window.confirm(`Delete the template "${t.name}"?`)) keep(saved.filter((x) => x.name !== t.name), "Template deleted.");
                 }}>Delete</button>

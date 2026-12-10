@@ -22,7 +22,7 @@ type Props = {
   tripId: string;
   durationDays: number;
   activityCategories: Activity["category"][];
-  onAdd: (items: Draft[]) => boolean;
+  onAdd: (items: Draft[]) => boolean | Promise<boolean>;
 };
 
 const fieldClass = "mt-1 w-full rounded-xl border border-black/20 bg-white px-3 py-2 text-[#23414a]";
@@ -168,7 +168,7 @@ export function AIPackingSuggestions({
         return;
       }
 
-      if (!onAdd(drafts)) return;
+      if (!await onAdd(drafts)) return;
       setSuggestions([]);
       setNotice(`Added ${drafts.length} reviewed ${drafts.length === 1 ? "suggestion" : "suggestions"} to the list.`);
     } catch {

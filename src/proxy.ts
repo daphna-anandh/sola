@@ -28,7 +28,23 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getClaims();
+  const { data: authData, error } = await supabase.auth.getClaims();
+  const pathname = request.nextUrl.pathname;
+  const requiresAccount =
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/trips" ||
+    pathname.startsWith("/trips/");
+
+  if (requiresAccount && (error || typeof authData?.claims?.sub !== "string")) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.search = "";
+    const redirect = NextResponse.redirect(loginUrl);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
+
   return response;
 }
 

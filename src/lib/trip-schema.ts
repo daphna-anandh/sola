@@ -56,6 +56,7 @@ export const tripInputSchema = z.strictObject({
 export const tripSchema = tripInputSchema.extend({
   id: z.uuid(),
   archived: z.boolean(),
+  version: z.number().int().positive().optional(),
   activities: z.array(activitySchema).max(1000).optional(),
   packing: z.array(packingItemSchema).max(1000).optional(),
 });

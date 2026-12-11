@@ -100,9 +100,20 @@ function replaceTrip(trip: Trip) {
   emit();
 }
 
-async function save(trip: Trip) {
+async function save(trip: Trip): Promise<Trip> {
   const result = await saveTripAction(trip);
+  if (result.stale) await refreshTrips();
   if (result.error) throw new Error(result.error);
+  return { ...trip, version: result.version };
+}
+
+// Saves to one trip run one at a time, so each sends the version left by the last.
+const queues = new Map<string, Promise<unknown>>();
+
+function queued<T>(id: string, task: () => Promise<T>): Promise<T> {
+  const next = (queues.get(id) ?? Promise.resolve()).then(task, task);
+  queues.set(id, next.catch(() => {}));
+  return next;
 }
 
 export async function createTrip(input: TripInput) {
@@ -113,17 +124,16 @@ export async function createTrip(input: TripInput) {
     activities: [],
     packing: [],
   };
-  await save(trip);
-  replaceTrip(trip);
+  replaceTrip(await save(trip));
   return trip.id;
 }
 
 export async function updateTrip(id: string, patch: Partial<Trip>) {
-  const current = cache?.trips.find((trip) => trip.id === id);
-  if (!current) throw new Error("That trip is no longer available. Refresh and try again.");
-  const updated = { ...current, ...patch };
-  await save(updated);
-  replaceTrip(updated);
+  await queued(id, async () => {
+    const current = cache?.trips.find((trip) => trip.id === id);
+    if (!current) throw new Error("That trip is no longer available. Refresh and try again.");
+    replaceTrip(await save({ ...current, ...patch }));
+  });
 }
 
 export async function deleteTrip(id: string) {
@@ -142,6 +152,7 @@ export async function duplicateTrip(id: string) {
     id: crypto.randomUUID(),
     name: `${trip.name} (copy)`,
     archived: false,
+    version: undefined,
     activities: trip.activities?.map((activity) => ({
       ...activity,
       id: crypto.randomUUID(),
@@ -153,8 +164,7 @@ export async function duplicateTrip(id: string) {
       packed: false,
     })),
   };
-  await save(copy);
-  replaceTrip(copy);
+  replaceTrip(await save(copy));
   return copy.id;
 }
 
@@ -180,11 +190,9 @@ export function readLegacyTrips(): LegacyTrips {
 
 export async function importLegacyTrips(trips: Trip[]): Promise<string> {
   for (const trip of trips) {
-    try {
-      await save(trip);
-    } catch (error) {
-      return error instanceof Error ? error.message : "A trip couldn't be imported. Your browser copy is unchanged.";
-    }
+    const result = await saveTripAction({ ...trip, version: undefined });
+    // "stale" means the account already has this trip; keep the account's copy.
+    if (result.error && !result.stale) return result.error;
   }
   return "";
 }

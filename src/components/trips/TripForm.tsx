@@ -21,6 +21,8 @@ const field = "mt-1 w-full rounded-xl border border-black/20 bg-white px-3 py-2 
 export function TripForm({ trip }: { trip?: Trip }) {
   const router = useRouter();
   const [values, setValues] = useState<TripInput>(trip ?? blank);
+  // What the form started from, to tell which fields were actually edited.
+  const [base, setBase] = useState<TripInput>(trip ?? blank);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<TripInput>) => setValues((v) => ({ ...v, ...patch }));
@@ -54,12 +56,15 @@ export function TripForm({ trip }: { trip?: Trip }) {
       let id: string;
       if (trip) {
         id = trip.id;
-        await updateTrip(id, clean);
+        // Untouched fields stay out, so they can't undo a newer change made elsewhere.
+        const edited = Object.entries(clean).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(base[k as keyof TripInput]));
+        await updateTrip(id, Object.fromEntries(edited));
       } else {
         id = await createTrip(clean);
       }
       // Next.js keeps this page around after leaving, so clear the new-trip form.
       setValues(trip ? clean : blank);
+      setBase(trip ? clean : blank);
       setErrors([]);
       router.push(`/trips/${id}?saved=1`);
     } catch (err) {
@@ -163,7 +168,7 @@ export function TripForm({ trip }: { trip?: Trip }) {
             {busy ? "Saving…" : trip ? "Save changes" : "Create trip"}
           </button>
           <Link href={trip ? `/trips/${trip.id}` : "/dashboard"} className="underline"
-            onClick={() => { setValues(trip ?? blank); setErrors([]); }}>Cancel</Link>
+            onClick={() => { setValues(trip ?? blank); setBase(trip ?? blank); setErrors([]); }}>Cancel</Link>
         </div>
         </fieldset>
       </form>

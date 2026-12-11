@@ -25,6 +25,7 @@ const tripRowSchema = z.object({
   currency: z.string(),
   description: z.string(),
   archived: z.boolean(),
+  version: z.number().int(),
 });
 
 const destinationRowSchema = z.object({
@@ -94,7 +95,7 @@ export async function listTripsAction(): Promise<{ trips: Trip[]; error?: string
 
   const { data: rawTrips, error: tripError } = await context.supabase
     .from("trips")
-    .select("id,name,start_date,end_date,travellers,theme,cover,budget,currency,description,archived")
+    .select("id,name,start_date,end_date,travellers,theme,cover,budget,currency,description,archived,version")
     .order("start_date", { ascending: true });
 
   if (tripError) {
@@ -200,13 +201,16 @@ export async function listTripsAction(): Promise<{ trips: Trip[]; error?: string
       currency: row.currency,
       description: row.description,
       archived: row.archived,
+      version: row.version,
       activities: activitiesByTrip.get(row.id) ?? [],
       packing: packingByTrip.get(row.id) ?? [],
     })),
   };
 }
 
-export async function saveTripAction(input: unknown): Promise<{ id?: string; error?: string }> {
+export async function saveTripAction(
+  input: unknown,
+): Promise<{ version?: number; error?: string; stale?: boolean }> {
   const parsed = tripSchema.safeParse(input);
   if (!parsed.success) {
     return { error: "Trip details are invalid. Review them and try again." };
@@ -215,21 +219,31 @@ export async function saveTripAction(input: unknown): Promise<{ id?: string; err
   const context = await getSignedInClient();
   if ("error" in context) return { error: context.error };
 
+  const { version: expectedVersion, ...details } = parsed.data;
   const trip = {
-    ...parsed.data,
+    ...details,
     activities: parsed.data.activities ?? [],
     packing: parsed.data.packing ?? [],
   };
-  const { error } = await context.supabase.rpc("save_trip", { p_trip: trip });
+  const { data, error } = await context.supabase.rpc("save_trip_checked", {
+    p_trip: trip,
+    p_expected_version: expectedVersion ?? null,
+  });
   if (error) {
+    if (error.message === "stale_trip") {
+      return {
+        stale: true,
+        error: "This trip was changed somewhere else, so your change wasn't saved. Check the latest version and try again.",
+      };
+    }
     console.error("Trip save failed", error.code);
     if (error.code === "42883" || error.code === "PGRST202") {
-      return { error: "Trip storage setup is incomplete. Apply the M5 database migration, then retry." };
+      return { error: "Trip storage setup is incomplete. Apply the latest database migrations, then retry." };
     }
     return { error: "Your trip couldn't be saved. Check your connection and try again." };
   }
 
-  return { id: parsed.data.id };
+  return { version: z.number().int().parse(data) };
 }
 
 export async function deleteTripAction(input: unknown): Promise<{ error?: string }> {

@@ -115,3 +115,59 @@ export async function signUp(
     notice: "Check your email for a confirmation link to finish creating your account.",
   };
 }
+
+export async function signOut(): Promise<{ error?: string }> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  return error ? { error: "We couldn't log you out. Please retry." } : {};
+}
+
+export async function requestPasswordReset(
+  _previousState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const parsed = signInSchema.shape.email.safeParse(formData.get("email"));
+  if (!parsed.success) return { error: "Enter a valid email address." };
+
+  const site = getSiteUrl();
+  if ("error" in site) return { error: site.error };
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+      redirectTo: new URL("/auth/callback?next=/reset-password", site.url).toString(),
+    });
+    if (error) {
+      console.error("Password reset request failed", error.code);
+      return { error: "We couldn't send the email right now. Wait a while and try again." };
+    }
+  } catch (error) {
+    if (error instanceof SupabaseConfigurationError) return { error: error.message };
+    throw error;
+  }
+
+  // Same wording whether or not the account exists.
+  return { notice: "If that email has an account, a reset link is on its way. Open it in this browser." };
+}
+
+export async function updatePassword(
+  _previousState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const parsed = signUpSchema.shape.password.safeParse(formData.get("password"));
+  if (!parsed.success) return { error: "Use a password with at least 8 characters." };
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.auth.updateUser({ password: parsed.data });
+    if (error) {
+      return { error: "We couldn't change your password. Try a different one, or request a new reset link." };
+    }
+    await supabase.auth.signOut({ scope: "others" });
+  } catch (error) {
+    if (error instanceof SupabaseConfigurationError) return { error: error.message };
+    throw error;
+  }
+
+  redirect("/dashboard");
+}

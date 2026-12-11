@@ -18,6 +18,7 @@ export type TripInput = {
 export type Trip = TripInput & {
   id: string;
   archived: boolean;
+  version?: number; // set by the database; undefined until first saved
   activities?: Activity[];
   packing?: PackingItem[];
 };

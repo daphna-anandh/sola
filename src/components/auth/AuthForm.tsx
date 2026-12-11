@@ -60,6 +60,11 @@ export function AuthForm({ action, mode }: AuthFormProps) {
           className="rounded-xl border border-foreground/20 bg-white px-4 py-3"
         />
       </div>
+      {!isSignup && (
+        <Link href="/forgot-password" className="self-start text-sm underline underline-offset-2">
+          Forgot password?
+        </Link>
+      )}
       {state.error && <p role="alert" className="text-sm text-red-800">{state.error}</p>}
       {state.notice && <p role="status" className="text-sm">{state.notice}</p>}
       <button

@@ -13,6 +13,7 @@ import {
 import { countdown, localToday, overlapping, status } from "@/lib/trips";
 import type { Trip } from "@/types/trip";
 import { themeVars } from "../ThemePreview";
+import { LogoutButton } from "../auth/LogoutButton";
 import { Cover } from "./Cover";
 import { TripActions } from "./TripActions";
 
@@ -88,7 +89,10 @@ export function Dashboard() {
     <main className="mx-auto w-full max-w-5xl px-6 py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-serif text-4xl">My trips</h1>
-        <Link href="/trips/new" className="rounded-full bg-accent px-5 py-2 font-semibold text-white">+ New trip</Link>
+        <div className="flex items-center gap-4">
+          <LogoutButton />
+          <Link href="/trips/new" className="rounded-full bg-accent px-5 py-2 font-semibold text-white">+ New trip</Link>
+        </div>
       </div>
       {state.error && (
         <div role="alert" className="mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-red-50 p-4 text-red-800">

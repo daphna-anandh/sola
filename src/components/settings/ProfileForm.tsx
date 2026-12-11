@@ -1,0 +1,69 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { saveProfile } from "@/app/actions/account";
+import { currencies, type Profile } from "@/lib/profile";
+
+const field = "mt-1 block w-full rounded-xl border border-foreground/20 bg-white px-4 py-3 font-normal";
+
+export function ProfileForm({ initial }: { initial: Profile }) {
+  const [values, setValues] = useState(initial);
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<{ error?: string; saved?: boolean }>({});
+  const set = (patch: Partial<Profile>) => {
+    setValues((v) => ({ ...v, ...patch }));
+    setResult({});
+  };
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    try {
+      const { error } = await saveProfile(values);
+      setResult(error ? { error } : { saved: true });
+    } catch {
+      setResult({ error: "Your profile couldn't be saved. Check your connection and retry." });
+    }
+    setPending(false);
+  }
+
+  const notes = [
+    ["travel", "Travel preferences"],
+    ["dietary", "Dietary preferences"],
+    ["accessibility", "Accessibility needs"],
+  ] as const;
+
+  return (
+    <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-4">
+      <label className="font-semibold">Name
+        <input className={field} required minLength={2} maxLength={80} value={values.displayName} onChange={(e) => set({ displayName: e.target.value })} />
+      </label>
+      <label className="font-semibold">Username
+        <input className={field} maxLength={30} placeholder="Optional" value={values.username} onChange={(e) => set({ username: e.target.value })} />
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="font-semibold">Home currency
+          <select className={field} value={values.homeCurrency} onChange={(e) => set({ homeCurrency: e.target.value as Profile["homeCurrency"] })}>
+            {currencies.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+        <label className="font-semibold">Units
+          <select className={field} value={values.unitSystem} onChange={(e) => set({ unitSystem: e.target.value as Profile["unitSystem"] })}>
+            <option value="metric">Metric (km, °C)</option>
+            <option value="imperial">Imperial (miles, °F)</option>
+          </select>
+        </label>
+      </div>
+      {notes.map(([key, label]) => (
+        <label key={key} className="font-semibold">{label}
+          <textarea className={field} rows={2} maxLength={500} placeholder="Optional" value={values[key]} onChange={(e) => set({ [key]: e.target.value })} />
+        </label>
+      ))}
+      {result.error && <p role="alert" className="text-sm text-red-800">{result.error}</p>}
+      {result.saved && <p role="status" className="text-sm">Profile saved.</p>}
+      <button type="submit" disabled={pending} className="self-start rounded-full bg-accent px-6 py-3 font-semibold text-white disabled:opacity-60">
+        {pending ? "Saving…" : "Save profile"}
+      </button>
+    </form>
+  );
+}

@@ -33,6 +33,7 @@ export async function proxy(request: NextRequest) {
   const requiresAccount =
     pathname === "/dashboard" ||
     pathname === "/settings" ||
+    pathname === "/wardrobe" ||
     pathname.startsWith("/dashboard/") ||
     pathname === "/trips" ||
     pathname.startsWith("/trips/");

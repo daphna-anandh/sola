@@ -90,6 +90,7 @@ export function Dashboard() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-serif text-4xl">My trips</h1>
         <div className="flex items-center gap-4">
+          <Link href="/wardrobe" className="underline">Wardrobe</Link>
           <Link href="/settings" className="underline">Settings</Link>
           <LogoutButton />
           <Link href="/trips/new" className="rounded-full bg-accent px-5 py-2 font-semibold text-white">+ New trip</Link>

@@ -74,12 +74,6 @@ export function AuthForm({ action, mode }: AuthFormProps) {
       >
         {pending ? "Please wait…" : isSignup ? "Create account" : "Log in"}
       </button>
-      <p className="text-sm">
-        {isSignup ? "Already have an account? " : "New to SOLA? "}
-        <Link href={isSignup ? "/login" : "/signup"} className="underline underline-offset-2">
-          {isSignup ? "Log in" : "Create an account"}
-        </Link>
-      </p>
     </form>
   );
 }

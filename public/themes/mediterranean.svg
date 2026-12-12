@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" fill="none">
+  <defs>
+    <linearGradient id="lemon" x1="104" y1="79" x2="222" y2="201" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF29A"/>
+      <stop offset=".58" stop-color="#F7D547"/>
+      <stop offset="1" stop-color="#E9A92E"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="123" y1="44" x2="253" y2="222" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#DCEBFA"/>
+    </linearGradient>
+    <filter id="lift" x="-40%" y="-40%" width="180%" height="200%">
+      <feDropShadow dx="0" dy="10" stdDeviation="7" flood-color="#183A71" flood-opacity=".2"/>
+    </filter>
+  </defs>
+  <ellipse cx="180" cy="244" fill="#23467A" fill-opacity=".12" rx="120" ry="14"/>
+  <g filter="url(#lift)" transform="rotate(-8 181 134)">
+    <rect x="96" y="46" width="172" height="174" rx="31" fill="url(#tile)" stroke="#fff" stroke-width="8"/>
+    <rect x="112" y="62" width="140" height="142" rx="22" stroke="#2858A3" stroke-width="7"/>
+    <path d="M182 62v142m-70-71h140" stroke="#7AA0D0" stroke-width="4"/>
+    <path d="M182 83c19 16 26 31 0 49-26-18-19-33 0-49Zm0 55c19 16 26 31 0 49-26-18-19-33 0-49Zm-55-1c16-19 31-26 49 0-18 26-33 19-49 0Zm61 0c16-19 31-26 49 0-18 26-33 19-49 0Z" fill="#2C65B4" fill-opacity=".9"/>
+  </g>
+  <g filter="url(#lift)" transform="rotate(12 169 143)">
+    <path d="M128 150c-7-34 16-67 51-72 34-4 66 22 65 56-1 35-29 59-62 58-26 0-48-16-54-42Z" fill="url(#lemon)" stroke="#FFF5C5" stroke-width="7"/>
+    <path d="M131 142c7 8 15 12 26 12m-9-48c8 2 15 1 22-4m37 5c-5 7-6 15-4 23m-25 48c7-8 14-12 24-13" stroke="#FFF7D1" stroke-linecap="round" stroke-width="4"/>
+    <path d="M167 83c4-17 19-26 34-21-8 13-18 20-34 21Z" fill="#5D8F58" stroke="#E8F0CB" stroke-width="3"/>
+    <path d="M168 82c10-8 20-13 30-17" stroke="#3F7449" stroke-width="2"/>
+  </g>
+  <g filter="url(#lift)">
+    <path d="M49 105c44 0 69 26 74 61-35 4-63-14-74-61Z" fill="#78965D" stroke="#F4F1D9" stroke-width="4"/>
+    <path d="M57 111c24 17 41 33 60 51m-38-37-4 15m21 3-3 15" stroke="#D4D8A5" stroke-linecap="round" stroke-width="3"/>
+    <path d="M45 189c14-33 40-43 72-31-12 32-37 47-72 31Z" fill="#9AAE69" stroke="#F4F1D9" stroke-width="4"/>
+    <path d="m52 187 53-26m-34 17-1-14m20 6 1-13" stroke="#DDE2B1" stroke-linecap="round" stroke-width="3"/>
+  </g>
+  <g filter="url(#lift)">
+    <circle cx="280" cy="183" r="24" fill="#F2C94C" stroke="#fff" stroke-width="5"/>
+    <circle cx="280" cy="183" r="16" stroke="#FFF4C7" stroke-width="3"/>
+    <path d="M280 167v32m-16-16h32m-27-11 22 22m0-22-22 22" stroke="#FFF4C7" stroke-width="2"/>
+  </g>
+</svg>

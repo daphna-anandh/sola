@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" fill="none">
+  <defs>
+    <linearGradient id="mountain" x1="81" y1="91" x2="225" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B9C9A6"/>
+      <stop offset="1" stop-color="#6F8A70"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="79" y1="180" x2="294" y2="232" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A9D2CC"/>
+      <stop offset="1" stop-color="#6FA8A1"/>
+    </linearGradient>
+    <filter id="lift" x="-40%" y="-40%" width="180%" height="200%">
+      <feDropShadow dx="0" dy="10" stdDeviation="7" flood-color="#33493A" flood-opacity=".2"/>
+    </filter>
+  </defs>
+  <ellipse cx="181" cy="245" fill="#344E3B" fill-opacity=".11" rx="124" ry="14"/>
+  <path d="M56 185c35-21 73-25 110-12 36 13 73 14 111 0 20-7 39-7 57 0v57H56v-45Z" fill="url(#lake)"/>
+  <path d="M84 201c38 8 74 8 109 1m-78 16c27 5 54 5 80 0m35-17c16 3 31 2 47-2" stroke="#E5F0DC" stroke-linecap="round" stroke-width="4" opacity=".8"/>
+  <g filter="url(#lift)">
+    <path d="m67 184 75-105 55 68 35-49 76 86H67Z" fill="url(#mountain)" stroke="#F5F1DF" stroke-linejoin="round" stroke-width="6"/>
+    <path d="m119 111 23-32 28 35-18-8-10 11-10-10-13 4Zm91 13 22-26 22 31-15-6-8 8-9-8-12 1Z" fill="#F6F4E7"/>
+    <path d="M214 177v-54c0-18 12-29 30-29s30 11 30 29v54" fill="#9A7657" stroke="#fff" stroke-width="5"/>
+    <path d="m204 124 40-32 40 32" fill="#C77E58" stroke="#FFF1D8" stroke-linejoin="round" stroke-width="5"/>
+    <path d="M233 177v-25c0-8 5-13 11-13s11 5 11 13v25" fill="#EED9B3"/>
+    <path d="M223 136h15m24 0h15" stroke="#F6E8C9" stroke-linecap="round" stroke-width="4"/>
+  </g>
+  <g filter="url(#lift)">
+    <path d="M73 221V149m-30 45 30-54 31 54" stroke="#587A59" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/>
+    <path d="M56 177h34m-25-16h18m-12-16h7" stroke="#A8BB8C" stroke-linecap="round" stroke-width="4"/>
+    <path d="M298 222v-63m-27 41 27-48 28 48" stroke="#557858" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/>
+    <path d="M283 183h30m-22-15h14m-9-15h5" stroke="#A8BB8C" stroke-linecap="round" stroke-width="4"/>
+  </g>
+  <g filter="url(#lift)" transform="rotate(-12 111 209)">
+    <path d="M101 219c-18-13-14-28 3-29 4-15 19-17 26-4 16-1 22 14 9 23 3 15-10 22-22 13-11 7-24 2-23-8Z" fill="#D58C78" stroke="#FFF2DF" stroke-width="3"/>
+    <path d="M110 211c-3-8 2-15 9-15 7 0 11 6 8 13-3 9-14 10-17 2Z" fill="#F3C1A9"/>
+    <path d="M119 195v-9m-17 20-8-4m39 1 8-5" stroke="#62835A" stroke-linecap="round" stroke-width="3"/>
+  </g>
+</svg>

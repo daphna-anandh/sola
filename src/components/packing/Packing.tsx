@@ -11,6 +11,7 @@ import { readTemplates, writeTemplates } from "@/lib/templates";
 import { duration } from "@/lib/trips";
 import { packingCategories, type PackingItem, type PackingTemplate } from "@/types/packing";
 import { themeVars } from "../ThemePreview";
+import { ThemePageHeading } from "@/components/ThemeArtwork";
 
 const field = "mt-1 w-full rounded-xl border border-black/20 bg-white px-3 py-2 font-normal text-[#23414a]";
 const blank: PackingItem = { id: "", name: "", category: "Clothing", quantity: 1, notes: "", important: false, packed: false };
@@ -156,7 +157,7 @@ export function Packing() {
     <div style={themeVars(theme)} className="flex-1">
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8">
         <Link href={`/trips/${trip.id}`} className="underline">← {trip.name}</Link>
-        <h1 className="text-4xl" style={{ fontFamily: theme.headingFont, fontStyle: theme.headingStyle }}>Packing {theme.motifs[1]}</h1>
+        <ThemePageHeading theme={theme} title="Packing list" />
 
         <div>
           <p className="font-semibold">{percent}% packed · {items.filter((i) => i.packed).length}/{items.length}</p>

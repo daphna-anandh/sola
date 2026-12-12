@@ -13,10 +13,8 @@ export type Theme = {
   button: { radius: string };
   headingFont: string;
   headingStyle: "normal" | "italic";
-  /** Decorations and icons for this theme */
-  motifs: string[];
-  /** Background illustration. Themes without art yet fall back to waves. */
-  art: "waves" | "snow";
+  /** Small theme-specific motifs used as decorative stickers. */
+  stickers: string[];
 };
 
 const serif = '"DM Serif Display", serif';
@@ -27,40 +25,40 @@ export const themes: Theme[] = [
     colors: { primary: "#0f766e", secondary: "#f4846f", background: "#fff7e8", accent: "#2f6b3c", text: "#16403d", onPrimary: "#ffffff" },
     card: { radius: "1.75rem", border: "2px solid #f4846f", shadow: "0 8px 0 #f4846f33" },
     button: { radius: "999px" }, headingFont: serif, headingStyle: "normal",
-    motifs: ["🌴", "🌺", "🐚", "🌊", "🥥"], art: "waves" },
+    stickers: ["🌺", "🐚", "🍍"] },
   { id: "winter", name: "Winter Wonderland",
     colors: { primary: "#1e3a5f", secondary: "#b8c4d0", background: "#eef6fc", accent: "#2f6690", text: "#152a44", onPrimary: "#ffffff" },
     card: { radius: "1rem", border: "1px solid #b8c4d0", shadow: "0 10px 24px #1e3a5f1f" },
     button: { radius: "0.75rem" }, headingFont: serif, headingStyle: "normal",
-    motifs: ["❄️", "🏔️", "🌲", "⛄"], art: "snow" },
+    stickers: ["❄️", "🌲", "🏔️"] },
   { id: "mediterranean", name: "Mediterranean Summer",
     colors: { primary: "#1d4ed8", secondary: "#f6d54a", background: "#fffdf4", accent: "#a94a28", text: "#17275c", onPrimary: "#ffffff" },
     card: { radius: "0.5rem", border: "3px double #1d4ed8", shadow: "none" },
     button: { radius: "0.375rem" }, headingFont: serif, headingStyle: "normal",
-    motifs: ["🍋", "🫒", "🌼", "🏺"], art: "waves" },
+    stickers: ["🍋", "🫒", "🏺"] },
   { id: "romance", name: "European Romance",
     colors: { primary: "#7a1f36", secondary: "#d9a3a8", background: "#fbf3e9", accent: "#7d5f14", text: "#451722", onPrimary: "#fff8ee" },
     card: { radius: "0.25rem", border: "1px solid #b8912f", shadow: "0 4px 16px #7a1f361a" },
     button: { radius: "0.25rem" }, headingFont: serif, headingStyle: "italic",
-    motifs: ["🌹", "🏛️", "💌", "☕"], art: "waves" },
+    stickers: ["🌹", "💌", "☕"] },
   { id: "spring", name: "Spring Bloom",
     colors: { primary: "#9d3c6c", secondary: "#c9b6e4", background: "#fffaf3", accent: "#4f6b4a", text: "#4a2a42", onPrimary: "#ffffff" },
     card: { radius: "2rem", border: "1px solid #f3b6c9", shadow: "0 10px 28px #c9b6e455" },
     button: { radius: "999px" }, headingFont: serif, headingStyle: "italic",
-    motifs: ["🌸", "🦋", "🌷", "🌿"], art: "waves" },
+    stickers: ["🌸", "🦋", "🌷"] },
   { id: "desert", name: "Desert Escape",
     colors: { primary: "#9a3f1d", secondary: "#e3c28f", background: "#f8eedc", accent: "#8a4b12", text: "#4a2615", onPrimary: "#fff8ee" },
     card: { radius: "6rem 6rem 1rem 1rem", border: "2px solid #c8754a", shadow: "none" },
     button: { radius: "999px 999px 0.5rem 0.5rem" }, headingFont: serif, headingStyle: "normal",
-    motifs: ["☀️", "🏜️", "🌵", "🐪"], art: "waves" },
+    stickers: ["🌞", "🌵", "🏜️"] },
   { id: "city", name: "City Explorer",
     colors: { primary: "#262a30", secondary: "#f7dc6f", background: "#f4f4f2", accent: "#5c5f66", text: "#1c1f23", onPrimary: "#f7dc6f" },
     card: { radius: "0.25rem", border: "2px solid #262a30", shadow: "6px 6px 0 #f7dc6f" },
     button: { radius: "0" }, headingFont: sans, headingStyle: "normal",
-    motifs: ["🏙️", "🚕", "🚇", "🚏"], art: "waves" },
+    stickers: ["🚕", "🏙️", "🚇"] },
   { id: "nature", name: "Nature Retreat",
     colors: { primary: "#2f4f36", secondary: "#a3b18a", background: "#f6f1e3", accent: "#6f4e37", text: "#223326", onPrimary: "#ffffff" },
     card: { radius: "1.25rem", border: "1px solid #a3b18a", shadow: "0 6px 18px #2f4f3622" },
     button: { radius: "0.75rem" }, headingFont: serif, headingStyle: "normal",
-    motifs: ["🍃", "⛰️", "🛖", "🌼"], art: "waves" },
+    stickers: ["🍃", "⛰️", "🍄"] },
 ];

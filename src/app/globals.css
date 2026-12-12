@@ -15,7 +15,508 @@
 }
 
 body {
-  background: var(--background);
+  min-height: 100%;
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse at 8% 8%, rgb(244 184 188 / 23%), transparent 36rem),
+    radial-gradient(ellipse at 92% 18%, rgb(208 204 237 / 22%), transparent 34rem),
+    radial-gradient(ellipse at 70% 92%, rgb(218 232 202 / 22%), transparent 38rem);
+  background-size: 150% 150%, 160% 160%, 170% 170%;
+  background-position: 0% 0%, 100% 10%, 65% 100%;
+  animation: sola-background-drift 34s ease-in-out infinite alternate;
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+.site-content {
+  position: relative;
+  z-index: 2;
+}
+
+.background-stickers {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.background-sticker {
+  position: absolute;
+  width: clamp(3.2rem, 6vw, 5.2rem);
+  overflow: visible;
+  filter: drop-shadow(0 9px 7px rgb(61 47 42 / 20%));
+  animation: background-sticker-float 8s ease-in-out infinite;
+}
+
+.background-sticker--hibiscus {
+  top: 1%;
+  left: 1%;
+  width: clamp(3.5rem, 7vw, 5.5rem);
+  --sticker-angle: -12deg;
+}
+
+.background-sticker--shell {
+  top: 9%;
+  right: 0;
+  --sticker-angle: 10deg;
+  animation-delay: -2.3s;
+}
+
+.background-sticker--lemon {
+  top: 25%;
+  left: 0;
+  --sticker-angle: -8deg;
+  animation-delay: -4s;
+}
+
+.background-sticker--butterfly {
+  top: 29%;
+  right: 0;
+  width: clamp(3.5rem, 6.5vw, 5.4rem);
+  --sticker-angle: 12deg;
+  animation-delay: -1.2s;
+}
+
+.background-sticker--leaf {
+  top: 43%;
+  right: 0;
+  width: clamp(3rem, 5.5vw, 4.5rem);
+  --sticker-angle: -14deg;
+  animation-delay: -3.2s;
+}
+
+.background-sticker--sun {
+  top: 13%;
+  left: 0;
+  width: clamp(2.7rem, 4.5vw, 3.7rem);
+  --sticker-angle: 7deg;
+  animation-delay: -5.3s;
+}
+
+.background-sticker--daisy {
+  top: 3%;
+  right: 0;
+  width: clamp(2.8rem, 4vw, 3.6rem);
+  --sticker-angle: 14deg;
+  animation-delay: -1.7s;
+}
+
+.background-sticker--plane {
+  top: 7%;
+  left: 0;
+  width: clamp(2.7rem, 4.5vw, 3.6rem);
+  --sticker-angle: -17deg;
+  animation-delay: -3.1s;
+}
+
+.background-sticker--heart {
+  top: 15%;
+  right: 0;
+  width: clamp(2.5rem, 4vw, 3.2rem);
+  --sticker-angle: 12deg;
+  animation-delay: -2.8s;
+}
+
+.background-sticker--sparkle {
+  top: 19%;
+  left: 0;
+  width: clamp(2rem, 3.5vw, 2.8rem);
+  --sticker-angle: 8deg;
+  animation-delay: -4.7s;
+}
+
+.background-sticker--bow {
+  top: 21%;
+  right: 0;
+  width: clamp(2.6rem, 4vw, 3.4rem);
+  --sticker-angle: -8deg;
+  animation-delay: -3.7s;
+}
+
+::selection {
+  background: #f4c8cd;
+  color: #42303a;
+}
+
+:focus-visible {
+  outline: 3px solid #c4553f;
+  outline-offset: 3px;
+}
+
+.theme-artwork {
+  display: block;
+  perspective: 1000px;
+}
+
+.theme-artwork-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: perspective(1000px) rotateY(-7deg) rotateX(4deg) translateZ(20px);
+  filter: drop-shadow(0 18px 13px rgb(46 44 31 / 18%));
+  animation: theme-art-float 7s ease-in-out infinite;
+  transition: transform 450ms cubic-bezier(.2, .75, .25, 1), filter 450ms ease;
+}
+
+.theme-preview {
+  background: var(--background);
+  transition: transform 350ms ease, box-shadow 350ms ease;
+}
+
+.theme-preview:hover {
+  transform: translateY(-4px);
+}
+
+.theme-preview:hover .theme-artwork-image {
+  animation: none;
+  transform: perspective(1000px) rotateY(-3deg) rotateX(2deg) translate3d(0, -8px, 42px) scale(1.035);
+  filter: drop-shadow(0 25px 16px rgb(46 44 31 / 22%));
+}
+
+.theme-preview-art {
+  position: relative;
+  isolation: isolate;
+  min-height: 15rem;
+  overflow: hidden;
+  border-bottom: 1px solid rgb(48 49 43 / 9%);
+}
+
+.theme-preview-art::after {
+  position: absolute;
+  right: 12%;
+  bottom: 11%;
+  left: 12%;
+  height: 1rem;
+  border-radius: 50%;
+  background: rgb(43 39 31 / 16%);
+  content: "";
+  filter: blur(1rem);
+}
+
+.theme-preview-orbit {
+  position: absolute;
+  top: 3%;
+  left: 24%;
+  width: 52%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: .14;
+}
+
+.theme-preview-illustration {
+  position: absolute;
+  inset: 3% 7% 0;
+  z-index: 1;
+}
+
+.theme-preview-stamp {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 2;
+  border: 1px solid;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 72%);
+  padding: .35rem .65rem;
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+
+.theme-sticker {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  width: 3rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 3px solid rgb(255 255 255 / 96%);
+  border-radius: 38% 44% 36% 46%;
+  background: linear-gradient(145deg, #fff 5%, #fff8f1 100%);
+  box-shadow: 0 8px 18px rgb(52 42 37 / 17%), inset 0 1px 2px rgb(255 255 255 / 90%);
+  font-size: 1.45rem;
+  line-height: 1;
+  animation: sticker-bob 5.8s ease-in-out infinite;
+}
+
+.theme-sticker--top {
+  top: 13%;
+  right: 12%;
+  transform: rotate(9deg);
+}
+
+.theme-sticker--side {
+  bottom: 17%;
+  left: 9%;
+  transform: rotate(-11deg);
+  animation-delay: -2.7s;
+}
+
+.theme-sticker--bottom {
+  right: 24%;
+  bottom: 12%;
+  transform: rotate(7deg);
+  animation-delay: -1.5s;
+}
+
+.theme-preview-caption {
+  padding: 1.25rem 1.4rem 1.4rem;
+}
+
+.theme-page-heading {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 10rem;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: 1.75rem;
+  background: linear-gradient(112deg, color-mix(in srgb, var(--background) 95%, white), color-mix(in srgb, var(--secondary) 35%, var(--background)));
+  padding: 1.4rem;
+}
+
+.theme-page-heading-art {
+  position: absolute;
+  inset-block: -12%;
+  right: 0;
+  width: 46%;
+  height: 124%;
+}
+
+.theme-option-art {
+  position: relative;
+  height: 3.5rem;
+  margin-bottom: .35rem;
+}
+
+.theme-option-art .theme-artwork-image {
+  animation: none;
+  filter: drop-shadow(0 5px 4px rgb(46 44 31 / 14%));
+}
+
+.home-hero {
+  position: relative;
+  display: grid;
+  align-items: center;
+  gap: 1rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 2rem;
+  background-color: #fffaf2;
+  background-image:
+    radial-gradient(ellipse at 14% 12%, rgb(245 170 183 / 48%), transparent 35%),
+    radial-gradient(ellipse at 92% 20%, rgb(255 217 118 / 38%), transparent 32%),
+    radial-gradient(ellipse at 74% 88%, rgb(164 200 170 / 38%), transparent 38%),
+    radial-gradient(circle at 1px 1px, rgb(145 99 104 / 13%) 1px, transparent 1.6px);
+  background-size: 160% 160%, 160% 160%, 160% 160%, 32px 32px;
+  background-position: 0 0, 100% 0, 70% 100%, 0 0;
+  animation: home-background-drift 24s ease-in-out infinite alternate;
+  backdrop-filter: blur(2px);
+  padding: 2rem 1.5rem;
+  box-shadow: 0 22px 70px rgb(101 76 71 / 9%);
+}
+
+.home-theme-stage {
+  position: relative;
+  height: 24rem;
+  perspective: 1100px;
+}
+
+.home-theme-card {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 85%);
+  border-radius: 1.5rem;
+  background: var(--background);
+  box-shadow: 0 22px 55px rgb(51 42 37 / 19%);
+  transform-style: preserve-3d;
+  animation: card-float 7s ease-in-out infinite;
+  transition: transform 450ms cubic-bezier(.2, .75, .25, 1), box-shadow 450ms ease;
+}
+
+.home-theme-card--mediterranean {
+  animation-delay: -2.2s;
+}
+
+.home-theme-card--romance {
+  animation-delay: -4.4s;
+}
+
+.home-theme-card:hover {
+  z-index: 40;
+  animation-play-state: paused;
+  box-shadow: 0 30px 65px rgb(51 42 37 / 24%);
+  transform: translateY(-10px) rotate(0) scale(1.035);
+}
+
+.home-theme-card-art {
+  height: 10rem;
+  padding: .4rem;
+}
+
+.home-theme-card-label {
+  border-top: 1px solid rgb(48 49 43 / 8%);
+  background: rgb(255 255 255 / 88%);
+  padding: .65rem .8rem;
+  font-family: var(--font-serif);
+  font-size: .9rem;
+  text-align: center;
+}
+
+.home-theme-card--tropical {
+  top: 6%;
+  left: 27%;
+  z-index: 20;
+  width: 53%;
+  transform: rotate(-4deg) translateZ(35px);
+}
+
+.home-theme-card--mediterranean {
+  top: 25%;
+  left: 1%;
+  z-index: 10;
+  width: 46%;
+  transform: rotate(-10deg) translateZ(5px);
+}
+
+.home-theme-card--romance {
+  top: 37%;
+  right: 0;
+  z-index: 30;
+  width: 46%;
+  transform: rotate(8deg) translateZ(60px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes theme-art-float {
+  0%, 100% { transform: perspective(1000px) rotateY(-7deg) rotateX(4deg) translate3d(0, 0, 20px); }
+  50% { transform: perspective(1000px) rotateY(-7deg) rotateX(4deg) translate3d(0, -5px, 24px); }
+}
+
+@keyframes sola-background-drift {
+  0% { background-position: 0% 0%, 100% 10%, 65% 100%; }
+  50% { background-position: 38% 28%, 42% 0%, 100% 62%; }
+  100% { background-position: 100% 18%, 0% 44%, 12% 0%; }
+}
+
+@keyframes home-background-drift {
+  0% { background-position: 0% 0%, 100% 0%, 70% 100%, 0 0; }
+  50% { background-position: 40% 40%, 45% 10%, 100% 55%, 0 0; }
+  100% { background-position: 100% 15%, 0% 50%, 12% 0%, 0 0; }
+}
+
+@keyframes sticker-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
+}
+
+@keyframes card-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+
+@keyframes background-sticker-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--sticker-angle)); }
+  50% { transform: translate3d(0, -13px, 0) rotate(calc(var(--sticker-angle) + 5deg)); }
+}
+
+@media (min-width: 1024px) {
+  .home-hero {
+    grid-template-columns: 1fr .95fr;
+    gap: 0;
+    padding: 3rem 3.5rem;
+  }
+
+  .home-theme-stage {
+    height: 29rem;
+  }
+
+  .home-theme-card-art {
+    height: 12rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .background-sticker {
+    width: 2.7rem;
+  }
+
+  .background-sticker--hibiscus {
+    left: 0;
+  }
+
+  .background-sticker--shell {
+    right: 0;
+  }
+
+  .background-sticker--lemon {
+    left: 0;
+  }
+
+  .background-sticker--butterfly {
+    right: 0;
+  }
+
+  .background-sticker--daisy,
+  .background-sticker--heart,
+  .background-sticker--sparkle,
+  .background-sticker--bow {
+    width: 2.2rem;
+  }
+
+  .background-sticker--hibiscus {
+    left: .25rem;
+  }
+
+  .background-sticker--shell {
+    right: .25rem;
+  }
+
+  .background-sticker--lemon {
+    left: .25rem;
+  }
+
+  .background-sticker--butterfly {
+    right: .25rem;
+  }
+
+  .theme-sticker {
+    width: 2.5rem;
+    font-size: 1.2rem;
+  }
+
+  .home-theme-stage {
+    height: 20rem;
+  }
+
+  .home-theme-card-art {
+    height: 8rem;
+  }
+
+  .home-theme-card-label {
+    padding: .55rem .4rem;
+    font-size: .75rem;
+  }
+
+  .theme-page-heading {
+    min-height: 8rem;
+    padding: 1rem;
+  }
+
+  .theme-page-heading-art {
+    right: -9%;
+    width: 54%;
+  }
 }

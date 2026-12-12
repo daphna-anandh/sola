@@ -9,6 +9,7 @@ import { createTrip, updateTrip } from "@/lib/store";
 import { validate } from "@/lib/trips";
 import type { Trip, TripInput } from "@/types/trip";
 import { themeVars } from "../ThemePreview";
+import { ThemeArtwork } from "@/components/ThemeArtwork";
 import { Cover } from "./Cover";
 
 const blank: TripInput = {
@@ -132,7 +133,7 @@ export function TripForm({ trip }: { trip?: Trip }) {
               <label key={t.id} className="cursor-pointer rounded-xl border-2 p-3 text-center text-sm has-checked:ring-4 has-focus-visible:outline-2"
                 style={{ background: t.colors.background, color: t.colors.text, borderColor: t.colors.primary, ["--tw-ring-color" as string]: t.colors.primary }}>
                 <input type="radio" name="theme" className="sr-only" checked={values.theme === t.id} onChange={() => set({ theme: t.id })} />
-                <span aria-hidden className="block text-2xl">{t.motifs[0]}</span>
+                <ThemeArtwork theme={t} className="theme-option-art" />
                 {t.name}
               </label>
             ))}

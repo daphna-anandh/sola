@@ -8,6 +8,7 @@ import { move, outOfRange, tripDays } from "@/lib/itinerary";
 import { updateTrip, useTrips } from "@/lib/store";
 import type { Activity } from "@/types/activity";
 import { themeVars } from "../ThemePreview";
+import { ThemePageHeading } from "@/components/ThemeArtwork";
 import { ActivityForm, blankActivity } from "./ActivityForm";
 
 const dayLabel = (d: string) =>
@@ -112,7 +113,7 @@ export function Itinerary() {
     <div style={themeVars(theme)} className="flex-1">
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8">
         <Link href={`/trips/${trip.id}`} className="underline">← {trip.name}</Link>
-        <h1 className="text-4xl" style={{ fontFamily: theme.headingFont, fontStyle: theme.headingStyle }}>Itinerary {theme.motifs[0]}</h1>
+        <ThemePageHeading theme={theme} title="Itinerary" />
         <p role="status" className="sticky top-2 z-10 empty:hidden rounded-xl bg-white p-3 text-[#23414a] shadow">{message}</p>
 
         {stray.length > 0 && (

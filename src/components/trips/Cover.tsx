@@ -1,4 +1,5 @@
 import type { Theme } from "@/config/themes";
+import { ThemeArtwork } from "@/components/ThemeArtwork";
 
 export function Cover({ theme, src, className = "h-36" }: { theme: Theme; src: string; className?: string }) {
   if (src) {
@@ -9,10 +10,13 @@ export function Cover({ theme, src, className = "h-36" }: { theme: Theme; src: s
   return (
     <div
       aria-hidden
-      className={`flex w-full items-center justify-center text-3xl tracking-widest ${className}`}
+      className={`relative w-full overflow-hidden ${className}`}
       style={{ background: `linear-gradient(160deg, ${theme.colors.secondary}, ${theme.colors.background})` }}
     >
-      {theme.motifs.join(" ")}
+      <ThemeArtwork theme={theme} className="absolute inset-[3%] z-10" />
+      <span className="absolute bottom-3 left-4 z-20 rounded-full border border-white/60 bg-white/70 px-3 py-1 text-[.6rem] font-bold uppercase tracking-[.18em]">
+        {theme.name} · SOLA
+      </span>
     </div>
   );
 }

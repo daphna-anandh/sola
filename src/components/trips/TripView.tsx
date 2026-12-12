@@ -95,6 +95,9 @@ export function TripView({ editing = false }: { editing?: boolean }) {
           <Link href={`/trips/${trip.id}/packing`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
             Packing · {percentPacked(trip.packing ?? [])}%
           </Link>
+          <Link href={`/trips/${trip.id}/wardrobe`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
+            Wardrobe
+          </Link>
         </div>
         <TripActions trip={trip} onDeleted={() => router.push("/dashboard")} />
       </main>

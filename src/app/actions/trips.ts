@@ -253,6 +253,13 @@ export async function deleteTripAction(input: unknown): Promise<{ error?: string
   const context = await getSignedInClient();
   if ("error" in context) return { error: context.error };
 
+  // Photos are files, so deleting the trip's rows wouldn't remove them.
+  const { data: photos } = await context.supabase
+    .from("moodboard_items")
+    .select("photo_path, moodboards!inner(trip_id)")
+    .eq("moodboards.trip_id", parsed.data)
+    .neq("photo_path", "");
+
   const { data, error } = await context.supabase
     .from("trips")
     .delete()
@@ -268,5 +275,7 @@ export async function deleteTripAction(input: unknown): Promise<{ error?: string
     return { error: "Your trip couldn't be deleted. Please retry." };
   }
   if (!data) return { error: "Trip not found or you don't have permission to delete it." };
+  const paths = (photos ?? []).map((p) => p.photo_path).filter((p) => p.startsWith(`${context.userId}/`));
+  if (paths.length) await context.supabase.storage.from("inspiration").remove(paths);
   return {};
 }

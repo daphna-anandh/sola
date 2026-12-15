@@ -13,8 +13,8 @@ Detailed checkboxes live in [PLAN.md](PLAN.md).
 | M6. First AI feature: packing suggestions | In progress |
 | M7. Dashboards | In progress |
 | M8. Richer itinerary | Done |
-| M9. Wardrobe and outfits | In progress |
-| M10. Inspiration boards | Not started |
+| M9. Wardrobe and outfits | Done (outfit calendar still to do) |
+| M10. Inspiration boards | Done |
 | M11. Bookings vault | Not started |
 | M12. Budget and expenses | Not started |
 | M13. Wishlist and map | Not started |

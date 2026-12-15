@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { signIn } from "@/app/actions/auth";
-import { AuthForm } from "@/components/auth/AuthForm";
+import { AuthTabs } from "@/components/auth/AuthTabs";
 
 export const metadata: Metadata = { title: "Log in | SOLA" };
 
@@ -12,12 +11,10 @@ export default async function LoginPage({
 }) {
   return (
     <main className="mx-auto w-full max-w-md px-6 py-12">
-      <h1 className="font-serif text-4xl">Welcome back</h1>
-      <p className="mt-2">Log in to pick up where your next trip begins.</p>
       <Suspense fallback={null}>
         <ConfirmationError searchParams={searchParams} />
       </Suspense>
-      <AuthForm action={signIn} mode="login" />
+      <AuthTabs initial="login" />
     </main>
   );
 }

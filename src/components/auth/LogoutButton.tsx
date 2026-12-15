@@ -27,8 +27,8 @@ export function LogoutButton() {
 
   return (
     <>
-      <button type="button" disabled={pending} onClick={() => void logOut()} className="underline disabled:opacity-50">
-        {pending ? "Logging out…" : "Log out"}
+      <button type="button" disabled={pending} onClick={() => void logOut()} className="hover:underline disabled:opacity-50">
+        {pending ? "Signing out…" : "Sign out"}
       </button>
       {error && <span role="alert" className="text-sm text-red-800">{error}</span>}
     </>

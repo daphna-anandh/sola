@@ -13,7 +13,6 @@ import {
 import { countdown, localToday, overlapping, status } from "@/lib/trips";
 import type { Trip } from "@/types/trip";
 import { themeVars } from "../ThemePreview";
-import { LogoutButton } from "../auth/LogoutButton";
 import { Cover } from "./Cover";
 import { TripActions } from "./TripActions";
 
@@ -92,7 +91,6 @@ export function Dashboard() {
         <div className="flex items-center gap-4">
           <Link href="/wardrobe" className="underline">Wardrobe</Link>
           <Link href="/settings" className="underline">Settings</Link>
-          <LogoutButton />
           <Link href="/trips/new" className="rounded-full bg-accent px-5 py-2 font-semibold text-white">+ New trip</Link>
         </div>
       </div>

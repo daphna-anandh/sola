@@ -98,6 +98,9 @@ export function TripView({ editing = false }: { editing?: boolean }) {
           <Link href={`/trips/${trip.id}/wardrobe`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
             Wardrobe
           </Link>
+          <Link href={`/trips/${trip.id}/inspiration`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
+            Inspiration
+          </Link>
         </div>
         <TripActions trip={trip} onDeleted={() => router.push("/dashboard")} />
       </main>

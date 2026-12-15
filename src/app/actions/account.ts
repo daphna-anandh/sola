@@ -46,6 +46,19 @@ export async function deleteAccount(password: unknown): Promise<{ error?: string
   const { error: passwordError } = await supabase.auth.signInWithPassword({ email, password: parsed.data });
   if (passwordError) return { error: "That password isn't right." };
 
+  // Files aren't removed with the account's rows, so clear them first. Stop if that fails.
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (typeof userId !== "string") return { error: "Please log in again." };
+  for (const bucket of ["wardrobe", "inspiration"]) {
+    const { data: files, error: listError } = await supabase.storage.from(bucket).list(userId, { limit: 1000 });
+    if (listError) return { error: "Your photos couldn't be cleared, so your account was kept. Please retry." };
+    if (files.length) {
+      const { error: removeError } = await supabase.storage.from(bucket).remove(files.map((f) => `${userId}/${f.name}`));
+      if (removeError) return { error: "Your photos couldn't be cleared, so your account was kept. Please retry." };
+    }
+  }
+
   const { error } = await supabase.rpc("delete_own_account");
   if (error) {
     console.error("Account deletion failed", error.code);

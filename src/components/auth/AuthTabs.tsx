@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn, signUp } from "@/app/actions/auth";
 import { AuthForm } from "./AuthForm";
+import { OAuthButtons } from "./OAuthButtons";
 
 type Mode = "login" | "signup";
 
@@ -24,6 +25,7 @@ export function AuthTabs({ initial }: { initial: Mode }) {
           </button>
         ))}
       </div>
+      <OAuthButtons key={`oauth-${mode}`} mode={mode} />
       {/* The key resets typed values and messages when switching. */}
       <AuthForm key={mode} action={mode === "login" ? signIn : signUp} mode={mode} />
       {mode === "signup" && (

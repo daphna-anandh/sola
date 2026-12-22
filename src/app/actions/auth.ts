@@ -6,6 +6,7 @@ import {
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
 import { SupabaseConfigurationError } from "@/lib/supabase/config";
+import { parseOAuthProvider } from "@/lib/auth-providers";
 
 export type AuthActionState = {
   error?: string;
@@ -114,6 +115,37 @@ export async function signUp(
   return {
     notice: "Check your email for a confirmation link to finish creating your account.",
   };
+}
+
+export async function signInWithProvider(
+  _previousState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const provider = parseOAuthProvider(formData.get("provider"));
+  if (!provider) return { error: "That sign-in option isn't available." };
+
+  const site = getSiteUrl();
+  if ("error" in site) return { error: site.error };
+
+  let providerUrl: string;
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: new URL("/auth/callback", site.url).toString() },
+    });
+    if (error || !data.url) {
+      console.error("OAuth sign-in failed to start", provider, error?.code);
+      return { error: "We couldn't start that sign-in. Try again, or use your email instead." };
+    }
+    providerUrl = data.url;
+  } catch (error) {
+    if (error instanceof SupabaseConfigurationError) return { error: error.message };
+    throw error;
+  }
+
+  // redirect() throws, so it stays outside the try block.
+  redirect(providerUrl);
 }
 
 export async function signOut(): Promise<{ error?: string }> {

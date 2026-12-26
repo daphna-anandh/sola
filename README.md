@@ -28,6 +28,23 @@ Supabase project in filename order. Existing trips saved by M2–M4 stay in the
 browser until you choose **Import trips from this browser** on the dashboard;
 SOLA keeps the browser copy until the database import is verified.
 
+### Google and Apple sign-in
+
+The login and sign-up pages offer **Continue with Google** and **Continue with
+Apple** through Supabase Auth. The buttons do nothing until each provider is
+enabled in the Supabase dashboard (Authentication → Sign In / Providers):
+
+- **Google:** create an OAuth client in Google Cloud Console (type "Web
+  application"), add Supabase's callback URL
+  (`https://<project-ref>.supabase.co/auth/v1/callback`) as an authorised
+  redirect URI, then paste the client ID and secret into Supabase.
+- **Apple:** needs a paid Apple Developer account, a Services ID and a signing
+  key. Supabase wants a client secret generated from that key, and Apple
+  expires it after at most six months, so set a reminder to regenerate it.
+- Add `<NEXT_PUBLIC_SITE_URL>/auth/callback` to Supabase's allowed redirect URLs.
+- Apply `supabase/migrations/20261222180000_oauth_profile_names.sql` so
+  profiles pick up the name Google or Apple provides.
+
 Password reset, sign-out, profile/settings screens, account deletion, data
 export, and private image storage remain to come in M5.
 

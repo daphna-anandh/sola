@@ -125,7 +125,7 @@ export function Inspiration() {
   }
 
   return (
-    <div style={themeVars(theme)} className="flex-1">
+    <div style={themeVars(theme)} className="theme-page-bg flex-1">
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-6 py-8">
         <Link href={`/trips/${trip.id}`} className="underline">← {trip.name}</Link>
         <h1 className="text-4xl" style={{ fontFamily: theme.headingFont, fontStyle: theme.headingStyle }}>Inspiration {theme.motifs[1] ?? theme.motifs[0]}</h1>

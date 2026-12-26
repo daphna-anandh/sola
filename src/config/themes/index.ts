@@ -17,6 +17,11 @@ export type Theme = {
   motifs: string[];
   /** Background illustration. Themes without art yet fall back to waves. */
   art: "waves" | "snow";
+  /** Optional full-bleed background wallpaper and translucent veil for maximalist themes. */
+  backgroundImage?: string;
+  backgroundOverlay?: string;
+  /** Optional default collage/photo cover banner when a trip has no custom cover photo. */
+  coverImage?: string;
 };
 
 const serif = '"DM Serif Display", serif';
@@ -24,10 +29,13 @@ const sans = '"DM Sans", sans-serif';
 
 export const themes: Theme[] = [
   { id: "tropical", name: "Tropical Paradise",
-    colors: { primary: "#0f766e", secondary: "#f4846f", background: "#fff7e8", accent: "#2f6b3c", text: "#16403d", onPrimary: "#ffffff" },
-    card: { radius: "1.75rem", border: "2px solid #f4846f", shadow: "0 8px 0 #f4846f33" },
+    colors: { primary: "#c92a5b", secondary: "#f59f3d", background: "#fde7c8", accent: "#0b6e68", text: "#2f1820", onPrimary: "#fffaf2" },
+    card: { radius: "1.75rem", border: "3px solid #e85d4a", shadow: "0 10px 0 #c92a5b33, 0 20px 36px #b5452a30" },
     button: { radius: "999px" }, headingFont: serif, headingStyle: "normal",
-    motifs: ["🌴", "🌺", "🐚", "🌊", "🥥"], art: "waves" },
+    motifs: ["🌺", "🌴", "🐚", "🥭", "🌊", "⭐"], art: "waves",
+    backgroundImage: "/themes/tropical-bg.jpg",
+    backgroundOverlay: "radial-gradient(ellipse at center, rgba(255, 246, 228, 0.56) 0%, rgba(255, 228, 191, 0.24) 55%, rgba(201, 42, 91, 0.08) 100%)",
+    coverImage: "/themes/tropical-cover.jpg" },
   { id: "winter", name: "Winter Wonderland",
     colors: { primary: "#1e3a5f", secondary: "#b8c4d0", background: "#eef6fc", accent: "#2f6690", text: "#152a44", onPrimary: "#ffffff" },
     card: { radius: "1rem", border: "1px solid #b8c4d0", shadow: "0 10px 24px #1e3a5f1f" },

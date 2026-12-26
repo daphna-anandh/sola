@@ -41,7 +41,7 @@ export function TripView({ editing = false }: { editing?: boolean }) {
     new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
   return (
-    <div style={themeVars(theme)} className="flex-1">
+    <div style={themeVars(theme)} className="theme-page-bg flex-1">
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-8">
         <Link href="/dashboard" className="underline">← My trips</Link>
         {saved && <p role="status" className="rounded-xl bg-white/80 p-3 text-green-800">Trip saved ✨</p>}

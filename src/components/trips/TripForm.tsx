@@ -75,7 +75,7 @@ export function TripForm({ trip }: { trip?: Trip }) {
   }
 
   return (
-    <div style={themeVars(theme)} className="flex-1">
+    <div style={themeVars(theme)} className="theme-page-bg flex-1">
       <form onSubmit={onSubmit} noValidate className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-6 py-10">
         <h1 className="font-serif text-4xl">{trip ? "Edit trip" : "New trip"}</h1>
         <fieldset disabled={busy} className="contents">

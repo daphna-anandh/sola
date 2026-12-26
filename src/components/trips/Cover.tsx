@@ -6,6 +6,11 @@ export function Cover({ theme, src, className = "h-36" }: { theme: Theme; src: s
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="" className={`w-full object-cover ${className}`} />;
   }
+  if (theme.coverImage) {
+    // Local static artwork under public/themes/.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={theme.coverImage} alt="" className={`w-full object-cover ${className}`} />;
+  }
   return (
     <div
       aria-hidden

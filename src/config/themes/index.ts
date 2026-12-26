@@ -22,6 +22,10 @@ export type Theme = {
   backgroundOverlay?: string;
   /** Optional default collage/photo cover banner when a trip has no custom cover photo. */
   coverImage?: string;
+  /** Frosted panel colour laid over busy artwork so text stays readable (CSS colour with alpha). */
+  panel?: string;
+  /** Solid colour the cover image fades into at its bottom edge. */
+  fade?: string;
 };
 
 const serif = '"DM Serif Display", serif';
@@ -35,12 +39,17 @@ export const themes: Theme[] = [
     motifs: ["🌺", "🌴", "🐚", "🥭", "🌊", "⭐"], art: "waves",
     backgroundImage: "/themes/tropical-bg.jpg",
     backgroundOverlay: "radial-gradient(ellipse at center, rgba(255, 246, 228, 0.56) 0%, rgba(255, 228, 191, 0.24) 55%, rgba(201, 42, 91, 0.08) 100%)",
-    coverImage: "/themes/tropical-cover.jpg" },
+    coverImage: "/themes/tropical-cover.jpg",
+    panel: "rgba(255, 248, 238, 0.8)", fade: "#fde7c8" },
   { id: "winter", name: "Winter Wonderland",
     colors: { primary: "#1e3a5f", secondary: "#b8c4d0", background: "#eef6fc", accent: "#2f6690", text: "#152a44", onPrimary: "#ffffff" },
-    card: { radius: "1rem", border: "1px solid #b8c4d0", shadow: "0 10px 24px #1e3a5f1f" },
-    button: { radius: "0.75rem" }, headingFont: serif, headingStyle: "normal",
-    motifs: ["❄️", "🏔️", "🌲", "⛄"], art: "snow" },
+    card: { radius: "1.5rem", border: "3px solid #9fc5ff", shadow: "0 10px 0 #1e3a5f22, 0 20px 40px #0b1a3a40" },
+    button: { radius: "999px" }, headingFont: serif, headingStyle: "normal",
+    motifs: ["❄️", "🏔️", "🌲", "⛄", "✨", "🎄"], art: "snow",
+    backgroundImage: "/themes/winter-bg.jpg",
+    backgroundOverlay: "radial-gradient(ellipse at center, rgba(245, 250, 255, 0.55) 0%, rgba(234, 243, 253, 0.25) 60%, rgba(7, 17, 42, 0.06) 100%)",
+    coverImage: "/themes/winter-cover.jpg",
+    panel: "rgba(244, 249, 255, 0.84)", fade: "#eef6fc" },
   { id: "mediterranean", name: "Mediterranean Summer",
     colors: { primary: "#1d4ed8", secondary: "#f6d54a", background: "#fffdf4", accent: "#a94a28", text: "#17275c", onPrimary: "#ffffff" },
     card: { radius: "0.5rem", border: "3px double #1d4ed8", shadow: "none" },

@@ -24,13 +24,13 @@ function Card({ trip, all }: { trip: Trip; all: Trip[] }) {
     <li style={{ ...themeVars(theme), borderRadius: "1.5rem", border: theme.card.border }} className="overflow-hidden">
       <Link href={`/trips/${trip.id}`} className="block">
         <Cover theme={theme} src={trip.cover} />
-        <div className={`px-5 pt-4 ${theme.backgroundImage ? "bg-[#fff8ee]/82 backdrop-blur-[2px]" : ""}`}>
+        <div className={`px-5 pt-4 ${theme.backgroundImage ? "backdrop-blur-[2px]" : ""}`} style={theme.panel ? { background: theme.panel } : undefined}>
           <h3 className="font-serif text-2xl break-words">{trip.name}</h3>
           <p className="break-words">{trip.destinations.join(" · ")}</p>
           <p className="mt-1 text-sm text-(--accent)">{status(trip, today)} · {countdown(trip, today)}</p>
         </div>
       </Link>
-      <div className={`px-5 pt-3 pb-4 ${theme.backgroundImage ? "bg-[#fff8ee]/82 backdrop-blur-[2px]" : ""}`}>
+      <div className={`px-5 pt-3 pb-4 ${theme.backgroundImage ? "backdrop-blur-[2px]" : ""}`} style={theme.panel ? { background: theme.panel } : undefined}>
         {clashes.length > 0 && <p className="mb-2 text-sm">💭 Dates overlap with {clashes.map((c) => c.name).join(", ")}</p>}
         <TripActions trip={trip} />
       </div>

@@ -45,11 +45,15 @@ export function ThemePreview({ theme }: { theme: Theme }) {
             <img src={theme.coverImage} alt="" className="h-full w-full object-cover" />
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#fde7c8]/85 via-[#fde7c8]/25 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-14"
+              style={{ background: `linear-gradient(to top, ${theme.fade ?? theme.colors.background}d9, ${theme.fade ?? theme.colors.background}40, transparent)` }}
             />
           </div>
         )}
-        <div className="relative z-10 mx-6 my-5 flex flex-col items-center gap-2.5 rounded-3xl border border-(--secondary)/60 bg-[#fff8ee]/78 px-6 py-5 shadow-[0_8px_24px_rgba(122,31,54,0.14)] backdrop-blur-[3px]">
+        <div
+          style={{ background: theme.panel }}
+          className="relative z-10 mx-6 my-5 flex flex-col items-center gap-2.5 rounded-3xl border border-(--secondary)/60 px-6 py-5 shadow-[0_8px_24px_rgba(0,0,0,0.14)] backdrop-blur-[3px]"
+        >
           <p aria-hidden className="text-2xl tracking-widest">{theme.motifs.join(" ")}</p>
           <h2 className="text-3xl leading-tight" style={{ fontFamily: theme.headingFont, fontStyle: theme.headingStyle }}>{theme.name}</h2>
           <div className="flex gap-2" aria-hidden>
@@ -59,7 +63,7 @@ export function ThemePreview({ theme }: { theme: Theme }) {
           </div>
           <p className="text-sm font-medium text-(--accent)">12 days to go · 8/20 packed</p>
           <span
-            className="mt-1 bg-(--primary) px-6 py-2 text-sm font-semibold text-(--on-primary) shadow-[0_4px_0_rgba(122,20,50,0.28)]"
+            className="mt-1 bg-(--primary) px-6 py-2 text-sm font-semibold text-(--on-primary) shadow-[0_4px_0_rgba(0,0,0,0.22)]"
             style={{ borderRadius: theme.button.radius }}
           >
             Open trip

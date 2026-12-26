@@ -26,8 +26,10 @@ const signUpSchema = z.object({
 
 function getSiteUrl() {
   const value =
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "");
+    (process.env.NEXT_PUBLIC_SITE_URL ??
+      (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "")) ||
+    // Vercel provides the production domain itself, so sign-up works without setting anything.
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
 
   if (!value) {
     return {

@@ -16,7 +16,7 @@ Detailed checkboxes live in [PLAN.md](PLAN.md).
 | M9. Wardrobe and outfits | Done (outfit calendar still to do) |
 | M10. Inspiration boards | Done |
 | M11. Bookings vault | Not started |
-| M12. Budget and expenses | Not started |
+| M12. Budget and expenses | Done |
 | M13. Wishlist and map | Not started |
 | M14. Weather | Not started |
 | M15. Journal, photos, memories | Not started |

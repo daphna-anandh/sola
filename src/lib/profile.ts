@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const currencies = ["INR", "USD", "EUR", "GBP", "JPY", "AED", "SGD", "THB", "IDR", "AUD"] as const;
+import { currencies } from "./budget";
+
+export { currencies };
 
 const note = z.string().trim().max(500);
 

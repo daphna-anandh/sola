@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cleanWebsite, placeCategories, placeSchema, type Place } from "@/lib/places";
+import { placeCategoryFor, thin, travelModes, type TravelMode } from "@/lib/route";
 
 const BUCKET = "places";
 const row = z.object({
@@ -160,4 +161,95 @@ export async function deletePlace(id: unknown): Promise<{ error?: string }> {
   if (error) return fail("The place couldn't be deleted", error.code);
   if (data?.photo_path?.startsWith(`${ctx.userId}/`)) await ctx.supabase.storage.from(BUCKET).remove([data.photo_path]);
   return {};
+}
+
+export type RouteResult = {
+  line: [number, number][]; // [lat, lng] points to draw
+  legs: { km: number; minutes: number }[]; // one per hop between stops
+  totalKm: number;
+  totalMinutes: number;
+};
+
+/**
+ * Real road/path routing between stops, from the free FOSSGIS OSRM service built on OpenStreetMap data.
+ * Distances and times are the service's own; nothing is estimated here.
+ */
+export async function getRoute(points: unknown, mode: unknown): Promise<{ route?: RouteResult; error?: string }> {
+  const ctx = await context();
+  if (!ctx) return signIn;
+  const parsed = z.object({
+    points: z.array(z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)])).min(2).max(25),
+    mode: z.enum(travelModes),
+  }).safeParse({ points, mode });
+  if (!parsed.success) return { error: "Choose at least two pinned stops." };
+  const unavailable = "Routing isn't available right now. Please retry in a moment.";
+  try {
+    const base = process.env.ROUTING_API_BASE ?? "https://routing.openstreetmap.de";
+    const coords = parsed.data.points.map(([lat, lng]) => `${lng},${lat}`).join(";");
+    const res = await fetch(`${base}/routed-${parsed.data.mode satisfies TravelMode}/route/v1/driving/${coords}?overview=full&geometries=geojson`, {
+      headers: { "User-Agent": "SOLA-trip-planner/1.0 (https://sola-olive-theta.vercel.app)" },
+      signal: AbortSignal.timeout(10000), cache: "no-store",
+    });
+    const body = z.object({
+      code: z.string(),
+      routes: z.array(z.object({
+        distance: z.number(), duration: z.number(),
+        geometry: z.object({ coordinates: z.array(z.tuple([z.number(), z.number()]).rest(z.number())) }),
+        legs: z.array(z.object({ distance: z.number(), duration: z.number() })),
+      })).optional(),
+    }).safeParse(await res.json());
+    if (!body.success) return { error: unavailable };
+    const r = body.data.routes?.[0];
+    if (body.data.code === "NoRoute" || (!r && res.ok)) return { error: "No route was found between those stops for that way of travelling." };
+    if (!res.ok || !r) return { error: unavailable };
+    return {
+      route: {
+        line: thin(r.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]), 1500),
+        legs: r.legs.map((l) => ({ km: l.distance / 1000, minutes: l.duration / 60 })),
+        totalKm: r.distance / 1000, totalMinutes: r.duration / 60,
+      },
+    };
+  } catch {
+    return { error: unavailable };
+  }
+}
+
+/** Where each of the trip's destinations is, so they can be shown on the map (Open-Meteo place lookup). */
+export async function destinationPins(tripId: unknown): Promise<{ pins: { name: string; lat: number; lng: number }[]; error?: string }> {
+  const ctx = await context();
+  const id = z.uuid().safeParse(tripId);
+  if (!ctx || !id.success) return { pins: [], error: signIn.error };
+  const { data } = await ctx.supabase.from("destinations").select("name,position").eq("trip_id", id.data).order("position");
+  const names = (data ?? []).map((d) => d.name).filter(Boolean).slice(0, 8);
+  const base = process.env.OPEN_METEO_GEOCODING_BASE ?? "https://geocoding-api.open-meteo.com";
+  const pins: { name: string; lat: number; lng: number }[] = [];
+  const failed: string[] = [];
+  await Promise.all(names.map(async (name, i) => {
+    try {
+      const res = await fetch(`${base}/v1/search?count=1&language=en&name=${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(8000), next: { revalidate: 86400 } });
+      const body = z.object({ results: z.array(z.object({ latitude: z.number(), longitude: z.number() })).optional() }).safeParse(await res.json());
+      const hit = body.success ? body.data.results?.[0] : undefined;
+      if (hit) pins[i] = { name, lat: hit.latitude, lng: hit.longitude }; else failed.push(name);
+    } catch {
+      failed.push(name);
+    }
+  }));
+  return { pins: pins.filter(Boolean), ...(failed.length ? { error: `Couldn't find on the map: ${failed.join(", ")}.` } : {}) };
+}
+
+/** Saves a pin for an itinerary activity that has no wishlist place yet, linked to that activity and day. */
+export async function pinActivity(input: unknown): Promise<{ error?: string }> {
+  const ctx = await context();
+  const parsed = z.object({
+    tripId: z.uuid(), activityId: z.uuid(), date: z.iso.date(), title: z.string().trim().min(1).max(120), activityCategory: z.string().max(40),
+    address: z.string().trim().max(500), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180),
+  }).safeParse(input);
+  if (!ctx || !parsed.success) return signIn;
+  const p = parsed.data;
+  const { data: existing } = await ctx.supabase.from("saved_places").select("id").eq("trip_id", p.tripId).eq("activity_id", p.activityId).maybeSingle();
+  const fields = { lat: p.lat, lng: p.lng, address: p.address, plan_date: p.date, activity_id: p.activityId };
+  const { error } = existing
+    ? await ctx.supabase.from("saved_places").update(fields).eq("id", existing.id)
+    : await ctx.supabase.from("saved_places").insert({ ...fields, trip_id: p.tripId, created_by: ctx.userId, name: p.title, category: placeCategoryFor[p.activityCategory] ?? "Attractions" });
+  return error ? fail("That couldn't be pinned", error.code) : {};
 }

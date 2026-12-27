@@ -4,12 +4,14 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { deletePlace, listPlaces, savePlace, setPlanned, setVisited } from "@/app/actions/places";
+import { deletePlace, destinationPins, listPlaces, savePlace, setPlanned, setVisited } from "@/app/actions/places";
 import { themes } from "@/config/themes";
 import { activityCategoryFor, categoryIcons, distanceKm, placeCategories, type Place } from "@/lib/places";
 import { updateTrip, useTrips } from "@/lib/store";
 import type { Activity } from "@/types/activity";
 import { themeVars } from "../ThemePreview";
+import { DayRoute } from "./DayRoute";
+import type { MapRoute, Pin } from "./PlaceMap";
 import { PlaceForm } from "./PlaceForm";
 
 const PlaceMap = dynamic(() => import("./PlaceMap"), {
@@ -44,6 +46,10 @@ export function Places() {
   const [status, setStatus] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [dayFor, setDayFor] = useState<Record<string, string>>({});
+  const [showDestinations, setShowDestinations] = useState(true);
+  const [destinations, setDestinations] = useState<Pin[]>([]);
+  const [destNote, setDestNote] = useState("");
+  const [route, setRoute] = useState<MapRoute | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -53,6 +59,16 @@ export function Places() {
     );
     return () => { live = false; };
   }, [tripId, version]);
+
+  useEffect(() => {
+    if (view !== "map" || destinations.length > 0) return;
+    let live = true;
+    destinationPins(tripId).then(
+      (r) => { if (!live) return; setDestinations(r.pins); setDestNote(r.error ?? ""); },
+      () => { if (live) setDestNote("Your destinations couldn't be placed on the map."); },
+    );
+    return () => { live = false; };
+  }, [view, tripId, destinations.length]);
 
   const trip = state?.trips.find((t) => t.id === tripId);
   if (!state || !places) return <p role="status" className="p-10 text-center">Loading your places…</p>;
@@ -155,12 +171,15 @@ export function Places() {
           </div>
         )}
 
-        {view === "map" && places.length > 0 && (
-          <section aria-label="Map">
-            {pinned.length === 0 ? <p className="rounded-2xl bg-white/80 p-4">None of these places are pinned yet. Edit a place and use search to pin it.</p>
-              : <PlaceMap places={pinned} selectedId={selected} onSelect={setSelected} />}
-            <p className="mt-2 text-sm">Pins show straight-line positions only. Routes and travel times need a routing service, which isn&apos;t connected yet.</p>
-            {unpinned.length > 0 && <p className="mt-1 text-sm">Not on the map yet: {unpinned.map((p) => p.name).join(", ")}.</p>}
+        {view === "map" && (
+          <section aria-label="Map" className="flex flex-col gap-3">
+            {pinned.length === 0 && destinations.length === 0
+              ? <p className="rounded-2xl bg-white/80 p-4">Nothing is pinned yet. Edit a place and use search to pin it, or plan a day below.</p>
+              : <PlaceMap places={pinned} selectedId={selected} onSelect={setSelected} destinations={showDestinations ? destinations : []} route={route} />}
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showDestinations} onChange={(e) => setShowDestinations(e.target.checked)} /> Show my trip destinations</label>
+            {destNote && <p className="text-sm">{destNote}</p>}
+            {unpinned.length > 0 && <p className="text-sm">Not on the map yet: {unpinned.map((p) => p.name).join(", ")}.</p>}
+            <DayRoute tripId={trip.id} days={days} activities={trip.activities ?? []} places={places} onRoute={setRoute} onPinned={reload} />
           </section>
         )}
 

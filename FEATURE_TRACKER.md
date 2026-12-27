@@ -17,7 +17,7 @@ Detailed checkboxes live in [PLAN.md](PLAN.md).
 | M10. Inspiration boards | Done |
 | M11. Bookings vault | Not started |
 | M12. Budget and expenses | Done |
-| M13. Wishlist and map | Not started |
+| M13. Wishlist and map | Done (no routes yet) |
 | M14. Weather | Not started |
 | M15. Journal, photos, memories | Not started |
 | M16. AI assistant | Not started |

@@ -260,6 +260,7 @@ export async function deleteTripAction(input: unknown): Promise<{ error?: string
     .eq("moodboards.trip_id", parsed.data)
     .neq("photo_path", "");
   const { data: receipts } = await context.supabase.from("expenses").select("receipt_path").eq("trip_id", parsed.data).neq("receipt_path", "");
+  const { data: placePhotos } = await context.supabase.from("saved_places").select("photo_path").eq("trip_id", parsed.data).neq("photo_path", "");
 
   const { data, error } = await context.supabase
     .from("trips")
@@ -280,5 +281,7 @@ export async function deleteTripAction(input: unknown): Promise<{ error?: string
   if (paths.length) await context.supabase.storage.from("inspiration").remove(paths);
   const receiptPaths = (receipts ?? []).map((r) => r.receipt_path).filter((p) => p.startsWith(`${context.userId}/`));
   if (receiptPaths.length) await context.supabase.storage.from("receipts").remove(receiptPaths);
+  const placePaths = (placePhotos ?? []).map((r) => r.photo_path).filter((p) => p.startsWith(`${context.userId}/`));
+  if (placePaths.length) await context.supabase.storage.from("places").remove(placePaths);
   return {};
 }

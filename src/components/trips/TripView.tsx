@@ -101,6 +101,9 @@ export function TripView({ editing = false }: { editing?: boolean }) {
           <Link href={`/trips/${trip.id}/inspiration`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
             Inspiration
           </Link>
+          <Link href={`/trips/${trip.id}/places`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
+            Wishlist
+          </Link>
           <Link href={`/trips/${trip.id}/budget`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
             Budget
           </Link>

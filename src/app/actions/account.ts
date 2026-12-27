@@ -50,7 +50,7 @@ export async function deleteAccount(password: unknown): Promise<{ error?: string
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (typeof userId !== "string") return { error: "Please log in again." };
-  for (const bucket of ["wardrobe", "inspiration", "receipts"]) {
+  for (const bucket of ["wardrobe", "inspiration", "receipts", "places"]) {
     const { data: files, error: listError } = await supabase.storage.from(bucket).list(userId, { limit: 1000 });
     if (listError) return { error: "Your photos couldn't be cleared, so your account was kept. Please retry." };
     if (files.length) {

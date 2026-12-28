@@ -50,12 +50,14 @@ export async function deleteAccount(password: unknown): Promise<{ error?: string
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (typeof userId !== "string") return { error: "Please log in again." };
-  for (const bucket of ["wardrobe", "inspiration", "receipts", "places"]) {
-    const { data: files, error: listError } = await supabase.storage.from(bucket).list(userId, { limit: 1000 });
-    if (listError) return { error: "Your photos couldn't be cleared, so your account was kept. Please retry." };
-    if (files.length) {
-      const { error: removeError } = await supabase.storage.from(bucket).remove(files.map((f) => `${userId}/${f.name}`));
-      if (removeError) return { error: "Your photos couldn't be cleared, so your account was kept. Please retry." };
+  for (const bucket of ["wardrobe", "inspiration", "receipts", "places", "photos"]) {
+    // A camera roll can hold more than one page of files, so list until the folder is empty.
+    for (;;) {
+      const { data: files, error: listError } = await supabase.storage.from(bucket).list(userId, { limit: 1000 });
+      if (listError) return { error: "Your photos couldn't be cleared, so your account was kept. Please retry." };
+      if (!files.length) break;
+      const { data: removed, error: removeError } = await supabase.storage.from(bucket).remove(files.map((f) => `${userId}/${f.name}`));
+      if (removeError || !removed?.length) return { error: "Your photos couldn't be cleared, so your account was kept. Please retry." };
     }
   }
 

@@ -108,7 +108,50 @@ export const directionsUrl = (lat: number, lng: number) =>
 /** The Overpass query for named food places around a point. Numbers are formatted here, never pasted in raw. */
 export function overpassQuery(lat: number, lng: number, radiusM: number): string {
   if (![lat, lng, radiusM].every(Number.isFinite)) throw new Error("Bad search area.");
-  return `[out:json][timeout:25];nwr["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]["name"](around:${Math.round(radiusM)},${lat.toFixed(5)},${lng.toFixed(5)});out center tags 250;`;
+  return `[out:json][timeout:10];nwr["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]["name"](around:${Math.round(radiusM)},${lat.toFixed(5)},${lng.toFixed(5)});out center tags 250;`;
+}
+
+/** Public Overpass servers, tried in order. Any one of them can be busy, slow, or refuse a cloud host. */
+export const overpassMirrors = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+] as const;
+
+/**
+ * Runs a query against each server in turn until one gives a usable answer.
+ * `failures` lists why each earlier attempt failed (an HTTP status, "timeout", "network", ...), so a failure can be diagnosed.
+ */
+export async function fetchOverpass(
+  query: string,
+  bases: readonly string[],
+  doFetch: typeof fetch = fetch,
+  timeoutMs = 6000,
+): Promise<{ elements: unknown[] | null; failures: string[] }> {
+  const failures: string[] = [];
+  for (const base of bases) {
+    try {
+      const res = await doFetch(base, {
+        method: "POST",
+        body: new URLSearchParams({ data: query }),
+        headers: { "User-Agent": "SOLA-trip-planner/1.0 (https://sola-olive-theta.vercel.app)" },
+        signal: AbortSignal.timeout(timeoutMs),
+        cache: "no-store",
+      });
+      if (!res.ok) { failures.push(String(res.status)); continue; }
+      const body = (await res.json()) as { elements?: unknown; remark?: unknown } | null;
+      if (!body || !Array.isArray(body.elements)) { failures.push("bad reply"); continue; }
+      // An overloaded server can answer 200 with nothing but an error remark.
+      if (body.elements.length === 0 && typeof body.remark === "string" && /runtime error|timed out/i.test(body.remark)) {
+        failures.push("server timed out");
+        continue;
+      }
+      return { elements: body.elements, failures };
+    } catch (e) {
+      failures.push(e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError") ? "timeout" : "network");
+    }
+  }
+  return { elements: null, failures };
 }
 
 /** Turns Overpass `elements` into restaurants. Skips anything unnamed, unplaced or malformed. */

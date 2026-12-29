@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanCuisines, cleanDiets, overpassQuery, parseElements, rankRestaurants } from "../../src/lib/food.ts";
+import { cleanCuisines, cleanDiets, fetchOverpass, overpassQuery, parseElements, rankRestaurants } from "../../src/lib/food.ts";
+
+const reply = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
+const fake = (...answers: (Response | Error)[]) => {
+  const calls: string[] = [];
+  const doFetch = (async (url: string | URL | Request) => {
+    calls.push(String(url));
+    const next = answers.shift();
+    if (!next) throw new Error("unexpected extra call");
+    if (next instanceof Error) throw next;
+    return next;
+  }) as typeof fetch;
+  return { doFetch, calls };
+};
 
 const here = { lat: 19.07, lng: 72.87 };
 const node = (id: number, tags: Record<string, string>, over: Record<string, unknown> = {}) =>
@@ -80,4 +93,34 @@ test("cleaners drop unknown values and repeats", () => {
 test("overpass query is well formed and rejects bad numbers", () => {
   assert.match(overpassQuery(19.07, 72.87, 1500), /around:1500,19\.07000,72\.87000/);
   assert.throws(() => overpassQuery(NaN, 1, 1000));
+});
+
+test("falls back to the next server when one refuses", async () => {
+  const { doFetch, calls } = fake(reply(403), reply(200, { elements: [{ type: "node", id: 1 }] }));
+  const out = await fetchOverpass("q", ["https://a.example/i", "https://b.example/i"], doFetch);
+  assert.deepEqual(calls, ["https://a.example/i", "https://b.example/i"]);
+  assert.equal(out.elements?.length, 1);
+  assert.deepEqual(out.failures, ["403"]);
+});
+
+test("stops at the first server that works", async () => {
+  const { doFetch, calls } = fake(reply(200, { elements: [] }));
+  const out = await fetchOverpass("q", ["https://a.example/i", "https://b.example/i"], doFetch);
+  assert.deepEqual(out.elements, []); // a genuinely empty area is a valid answer
+  assert.equal(calls.length, 1);
+});
+
+test("treats a 200 that only carries an error remark as a failure", async () => {
+  const { doFetch } = fake(reply(200, { elements: [], remark: "runtime error: Query timed out in \"query\" at line 1" }), reply(200, { elements: [{}] }));
+  const out = await fetchOverpass("q", ["https://a.example/i", "https://b.example/i"], doFetch);
+  assert.equal(out.elements?.length, 1);
+  assert.deepEqual(out.failures, ["server timed out"]);
+});
+
+test("reports why every server failed", async () => {
+  const timeout = Object.assign(new Error("t"), { name: "TimeoutError" });
+  const { doFetch } = fake(reply(429), timeout, new Error("dns"), reply(200, "not an object"));
+  const out = await fetchOverpass("q", ["https://a/i", "https://b/i", "https://c/i", "https://d/i"], doFetch);
+  assert.equal(out.elements, null);
+  assert.deepEqual(out.failures, ["429", "timeout", "network", "bad reply"]);
 });

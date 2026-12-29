@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
-  cleanCuisines, cleanDiets, cuisines, diets, overpassQuery, parseElements, rankRestaurants,
+  cleanCuisines, cleanDiets, cuisines, diets, fetchOverpass, overpassMirrors, overpassQuery, parseElements, rankRestaurants,
   type Cuisine, type Diet, type Ranked,
 } from "@/lib/food";
 
@@ -55,26 +55,15 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
   if (!parsed.success) return { ...none, error: "Choose a place to search around first." };
   const { lat, lng, radiusM } = parsed.data;
 
-  const unavailable = "The map service didn't answer. Please try again in a moment.";
-  try {
-    const base = process.env.OVERPASS_API_BASE ?? "https://overpass-api.de/api/interpreter";
-    const res = await fetch(base, {
-      method: "POST",
-      body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusM) }),
-      headers: { "User-Agent": "SOLA-trip-planner/1.0 (https://sola-olive-theta.vercel.app)", Accept: "application/json" },
-      signal: AbortSignal.timeout(28000), cache: "no-store",
-    });
-    if (res.status === 429 || res.status === 503 || res.status === 504) {
-      return { ...none, error: "The map service is busy right now. Wait a few seconds and try again." };
-    }
-    if (!res.ok) return { ...none, error: unavailable };
-    const body = z.object({ elements: z.array(z.unknown()) }).safeParse(await res.json());
-    if (!body.success) return { ...none, error: unavailable };
-
-    const all = parseElements(body.data.elements, { lat, lng });
-    const { results, hidden } = rankRestaurants(all, { diets: parsed.data.diets, cuisines: parsed.data.cuisines });
-    return { results: results.slice(0, 60), hidden, found: all.length };
-  } catch {
-    return { ...none, error: unavailable };
+  const servers = process.env.OVERPASS_API_BASE ? [process.env.OVERPASS_API_BASE] : overpassMirrors;
+  const out = await fetchOverpass(overpassQuery(lat, lng, radiusM), servers);
+  if (!out.elements) {
+    console.error("Overpass search failed", out.failures.join(","));
+    const why = [...new Set(out.failures)].join(", ");
+    return { ...none, error: `The map service didn't answer${why ? ` (${why})` : ""}. Please try again in a moment.` };
   }
+
+  const all = parseElements(out.elements, { lat, lng });
+  const { results, hidden } = rankRestaurants(all, { diets: parsed.data.diets, cuisines: parsed.data.cuisines });
+  return { results: results.slice(0, 60), hidden, found: all.length };
 }

@@ -108,7 +108,7 @@ export const directionsUrl = (lat: number, lng: number) =>
 /** The Overpass query for named food places around a point. Numbers are formatted here, never pasted in raw. */
 export function overpassQuery(lat: number, lng: number, radiusM: number): string {
   if (![lat, lng, radiusM].every(Number.isFinite)) throw new Error("Bad search area.");
-  return `[out:json][timeout:25];nwr["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]["name"](around:${Math.round(radiusM)},${lat.toFixed(5)},${lng.toFixed(5)});out center tags 250;`;
+  return `[out:json][timeout:10];nwr["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]["name"](around:${Math.round(radiusM)},${lat.toFixed(5)},${lng.toFixed(5)});out center tags 250;`;
 }
 
 /** Turns Overpass `elements` into restaurants. Skips anything unnamed, unplaced or malformed. */

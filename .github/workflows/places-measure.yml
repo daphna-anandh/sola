@@ -1,0 +1,57 @@
+# Phase 1: counts South-East Asia's food places and measures their size in a throwaway database.
+# It never connects to Supabase. The report is committed back to this branch.
+name: Measure places
+on:
+  workflow_dispatch:
+  push:
+    branches: [places-db]
+    paths: ["scripts/places/**", ".github/workflows/places-measure.yml", "supabase/migrations/*osm_places.sql"]
+permissions:
+  contents: write
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_PASSWORD: throwaway }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: throwaway
+      PGDATABASE: measure
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool python3-shapely
+      - name: Download the extract
+        run: |
+          mkdir work && cd work
+          curl -fL --retry 3 -O https://download.geofabrik.de/asia/sea-latest.osm.pbf
+          curl -fL --retry 3 -O https://download.geofabrik.de/asia/sea-latest.osm.pbf.md5
+          md5sum -c sea-latest.osm.pbf.md5
+      - run: /usr/bin/env bash scripts/places/extract.sh work/sea-latest.osm.pbf work
+      - name: Load into a throwaway database and measure
+        run: |
+          createdb measure
+          psql -v ON_ERROR_STOP=1 -c "create role anon; create role authenticated;"
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/*osm_places.sql
+          (cd work && psql -f ../scripts/places/load.sql)
+          {
+            echo "# Places measurement, $(date -u +%F)"
+            echo
+            cat work/counts.md
+            echo
+            psql -Atc "select 'places table with indexes: ' || pg_size_pretty(pg_total_relation_size('public.places'))"
+            psql -Atc "select 'country borders table: ' || pg_size_pretty(pg_total_relation_size('public.place_areas'))"
+          } > places-report.md
+          cat places-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit the report
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          mkdir -p docs && mv places-report.md docs/places-report.md
+          git add docs/places-report.md
+          git diff --cached --quiet || (git commit -m "Places measurement report" && git push)

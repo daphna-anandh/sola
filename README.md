@@ -69,3 +69,21 @@ to the packing list until approved.
 - [Build plan](PLAN.md)
 - [Product spec](PROJECT_SPEC.md)
 - [Progress](FEATURE_TRACKER.md)
+
+## Eat: restaurant suggestions
+
+Each trip has an **Eat** page. It finds named restaurants, cafes and food courts
+around a trip destination (or any area you look up), starting from the food
+preferences saved in **Settings** (diets, cuisines, and an allergies note).
+
+- Places come from OpenStreetMap through the free Overpass API, so no API key or
+  extra setup is needed. Set `OVERPASS_API_BASE` to use a different Overpass server.
+- Places that say they do not cater for a chosen diet are hidden. The rest are
+  ordered by how well they fit, then by distance. Nothing is guessed from a
+  restaurant's name, and there are no ratings because OpenStreetMap has no reviews.
+- Diet labels are volunteer-entered, so a missing label shows as "not listed, ask
+  them". Allergens are not reliably recorded; the page reminds people to ask.
+- Results appear on the same OpenStreetMap map as the wishlist, and any place can be
+  saved to the wishlist with one tap.
+- The old free-text "Travel preferences" box was removed from Settings. Anything
+  already saved in that column is left untouched in the database.

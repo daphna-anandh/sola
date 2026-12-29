@@ -8,7 +8,7 @@ import { findRestaurants, getFoodPreferences } from "@/app/actions/food";
 import { destinationPins, listPlaces, savePlace, searchPlaces, type Found } from "@/app/actions/places";
 import { themes } from "@/config/themes";
 import {
-  cuisines, dietLabels, diets, directionsUrl, formatDistance, prettyCuisine,
+  cuisines, dietLabels, diets, directionsUrl, formatDistance, googleMapsUrl, menuLink, prettyCuisine,
   type Cuisine, type Diet, type Ranked,
 } from "@/lib/food";
 import { distanceKm, type Place } from "@/lib/places";
@@ -250,8 +250,11 @@ export function Food() {
                   )}
                   {r.address && <p className="mt-2 text-sm">{r.address}</p>}
                   {r.openingHours && <p className="text-sm">Hours on OpenStreetMap: {r.openingHours}</p>}
+                  {r.phone && <p className="text-sm">Phone: <a className="underline" href={`tel:${r.phone.replace(/[^+\d]/g, "")}`}>{r.phone}</a></p>}
                   <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
                     <a className="underline" href={directionsUrl(r.lat, r.lng)} target="_blank" rel="noopener noreferrer">Directions</a>
+                    <a className="underline" href={menuLink(r)} target="_blank" rel="noopener noreferrer">Menu</a>
+                    <a className="underline" href={googleMapsUrl(r)} target="_blank" rel="noopener noreferrer">Reviews and photos on Google</a>
                     {r.website && <a className="underline" href={r.website} target="_blank" rel="noopener noreferrer">Website</a>}
                     {isSaved(r)
                       ? <span className="font-semibold">Saved to wishlist ✓</span>

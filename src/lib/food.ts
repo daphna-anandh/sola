@@ -52,6 +52,8 @@ export type Restaurant = {
   cuisine: string[]; // raw OpenStreetMap values, lowercase
   address: string;
   website: string;
+  menuUrl: string; // a menu link OpenStreetMap lists, if any
+  phone: string;
   openingHours: string; // as written on OpenStreetMap; not interpreted
   diets: Record<Diet, DietStatus>;
   distanceM: number;
@@ -105,6 +107,15 @@ export function prettyCuisine(value: string): string {
 export const directionsUrl = (lat: number, lng: number) =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lng.toFixed(6)}`;
 
+/** Google Maps page for a place, where its reviews, photos and menu live. Search link: needs no API key. */
+export const googleMapsUrl = (r: { name: string; address: string; lat: number; lng: number }) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.name} ${r.address}`.trim() || `${r.lat},${r.lng}`)}`;
+
+/** The restaurant's own menu link if it lists one, else its website, else a web search for its menu. */
+export function menuLink(r: { name: string; address: string; menuUrl: string; website: string }): string {
+  return r.menuUrl || r.website || `https://www.google.com/search?q=${encodeURIComponent(`${r.name} ${r.address} menu`.trim())}`;
+}
+
 /** The Overpass query for named food places around a point. Numbers are formatted here, never pasted in raw. */
 export function overpassQuery(lat: number, lng: number, radiusM: number): string {
   if (![lat, lng, radiusM].every(Number.isFinite)) throw new Error("Bad search area.");
@@ -140,6 +151,8 @@ export function parseElements(elements: unknown, origin: { lat: number; lng: num
       id, name, kind: tags.amenity as Kind, lat, lng, cuisine,
       address: [street, tags["addr:suburb"], tags["addr:city"]].filter(Boolean).join(", ").slice(0, 300),
       website: safeUrl(tags.website || tags["contact:website"] || ""),
+      menuUrl: safeUrl(tags["website:menu"] || tags["contact:menu"] || tags["menu:url"] || ""),
+      phone: (tags.phone || tags["contact:phone"] || "").slice(0, 40),
       openingHours: (tags.opening_hours ?? "").slice(0, 300),
       diets: dietStatuses(tags, cuisine),
       distanceM: Math.round(distanceMeters(origin, { lat, lng })),

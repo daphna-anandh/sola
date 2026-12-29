@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanCuisines, cleanDiets, overpassQuery, parseElements, rankRestaurants } from "../../src/lib/food.ts";
+import { cleanCuisines, cleanDiets, googleMapsUrl, menuLink, overpassQuery, parseElements, rankRestaurants } from "../../src/lib/food.ts";
 
 const here = { lat: 19.07, lng: 72.87 };
 const node = (id: number, tags: Record<string, string>, over: Record<string, unknown> = {}) =>
@@ -80,4 +80,14 @@ test("cleaners drop unknown values and repeats", () => {
 test("overpass query is well formed and rejects bad numbers", () => {
   assert.match(overpassQuery(19.07, 72.87, 1500), /around:1500,19\.07000,72\.87000/);
   assert.throws(() => overpassQuery(NaN, 1, 1000));
+});
+
+test("menu and Google Maps links", () => {
+  const [a] = parseElements([node(1, { "website:menu": "example.com/menu", website: "example.com", phone: "+91 22 1234" })], here);
+  assert.equal(a.menuUrl, "https://example.com/menu");
+  assert.equal(a.phone, "+91 22 1234");
+  assert.equal(menuLink(a), "https://example.com/menu");
+  const [b] = parseElements([node(2, {})], here);
+  assert.match(menuLink(b), /^https:\/\/www\.google\.com\/search\?q=Place%202/);
+  assert.match(googleMapsUrl(b), /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Place%202/);
 });

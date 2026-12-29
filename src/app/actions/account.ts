@@ -59,6 +59,14 @@ export async function deleteAccount(password: unknown): Promise<{ error?: string
     }
   }
 
+  // Trip photos are stored under their trip, not under the user, so find this person's own uploads by record.
+  const { data: ownPhotos, error: photosError } = await supabase.from("photos").select("path").eq("created_by", userId);
+  if (photosError) return { error: "Your photos couldn't be cleared, so your account was kept. Please retry." };
+  if (ownPhotos.length) {
+    const { error: removeError } = await supabase.storage.from("photos").remove(ownPhotos.map((p) => p.path));
+    if (removeError) return { error: "Your photos couldn't be cleared, so your account was kept. Please retry." };
+  }
+
   const { error } = await supabase.rpc("delete_own_account");
   if (error) {
     console.error("Account deletion failed", error.code);

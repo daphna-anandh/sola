@@ -104,6 +104,15 @@ export function TripView({ editing = false }: { editing?: boolean }) {
           <Link href={`/trips/${trip.id}/places`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
             Wishlist
           </Link>
+          <Link href={`/trips/${trip.id}/journal`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
+            Journal
+          </Link>
+          <Link href={`/trips/${trip.id}/photos`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
+            Photos
+          </Link>
+          <Link href={`/trips/${trip.id}/memories`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
+            Memories
+          </Link>
           <Link href={`/trips/${trip.id}/weather`} className="rounded-full bg-(--primary) px-6 py-3 font-semibold text-(--on-primary)">
             Weather
           </Link>

@@ -20,8 +20,8 @@ export async function saveProfile(input: unknown): Promise<{ error?: string }> {
     username: profile.username || null,
     home_currency: profile.homeCurrency,
     unit_system: profile.unitSystem,
-    travel_preferences: { notes: profile.travel },
-    dietary_preferences: { notes: profile.dietary },
+    // travel_preferences is no longer asked for; the column is left as it is so nothing already saved is lost.
+    dietary_preferences: { notes: profile.dietary, diets: profile.diets, cuisines: profile.cuisines },
     accessibility_preferences: { notes: profile.accessibility },
     updated_at: new Date().toISOString(),
   });

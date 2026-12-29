@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { DeleteAccount } from "@/components/settings/DeleteAccount";
 import { ProfileForm } from "@/components/settings/ProfileForm";
+import { cleanCuisines, cleanDiets } from "@/lib/food";
 import { currencies, type Profile } from "@/lib/profile";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -42,7 +43,8 @@ async function Account() {
     username: data?.username ?? "",
     homeCurrency: currencies.find((c) => c === data?.home_currency) ?? "INR",
     unitSystem: data?.unit_system === "imperial" ? "imperial" : "metric",
-    travel: data?.travel_preferences?.notes ?? "",
+    diets: cleanDiets(data?.dietary_preferences?.diets),
+    cuisines: cleanCuisines(data?.dietary_preferences?.cuisines),
     dietary: data?.dietary_preferences?.notes ?? "",
     accessibility: data?.accessibility_preferences?.notes ?? "",
   };

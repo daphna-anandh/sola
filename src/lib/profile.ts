@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { currencies } from "./budget";
+import { cuisines, diets } from "./food";
 
 export { currencies };
 
@@ -11,8 +12,9 @@ export const profileSchema = z.strictObject({
   username: z.string().trim().regex(/^([a-zA-Z0-9_]{3,30})?$/, "Usernames are 3 to 30 letters, numbers or underscores."),
   homeCurrency: z.enum(currencies),
   unitSystem: z.enum(["metric", "imperial"]),
-  travel: note,
-  dietary: note,
+  diets: z.array(z.enum(diets)).max(diets.length),
+  cuisines: z.array(z.enum(cuisines)).max(cuisines.length),
+  dietary: note, // allergies and anything else about food, in the person's own words
   accessibility: note,
 });
 

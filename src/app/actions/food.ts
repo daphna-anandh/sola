@@ -59,7 +59,11 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
   // The main public Overpass server is often overloaded, so try a second one before giving up.
   const bases = process.env.OVERPASS_API_BASE
     ? [process.env.OVERPASS_API_BASE]
-    : ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+    : [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter",
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+      ];
   let busy = false;
   let json: unknown = null;
   for (const base of bases) {
@@ -68,7 +72,7 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
         method: "POST",
         body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusM) }),
         headers: { "User-Agent": "SOLA-trip-planner/1.0 (https://sola-olive-theta.vercel.app)", Accept: "application/json" },
-        signal: AbortSignal.timeout(12000), cache: "no-store",
+        signal: AbortSignal.timeout(8000), cache: "no-store",
       });
       if (res.status === 429 || res.status === 503 || res.status === 504) { busy = true; continue; }
       if (!res.ok) continue;
@@ -78,17 +82,67 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
       continue;
     }
   }
-  if (json === null) {
+  let elements: unknown[] | null = null;
+  if (json !== null) {
+    const body = z.object({ elements: z.array(z.unknown()) }).safeParse(json);
+    if (body.success) elements = body.data.elements;
+  }
+  // Last resort: the OpenStreetMap search service (a different server from Overpass, same data).
+  if (elements === null && !process.env.OVERPASS_API_BASE) elements = await searchViaNominatim(lat, lng, radiusM);
+  if (elements === null) {
     return { ...none, error: busy ? "The map service is busy right now. Wait a few seconds and try again." : unavailable };
   }
   try {
-    const body = z.object({ elements: z.array(z.unknown()) }).safeParse(json);
-    if (!body.success) return { ...none, error: unavailable };
-
-    const all = parseElements(body.data.elements, { lat, lng });
+    const all = parseElements(elements, { lat, lng });
     const { results, hidden } = rankRestaurants(all, { diets: parsed.data.diets, cuisines: parsed.data.cuisines });
     return { results: results.slice(0, 60), hidden, found: all.length };
   } catch {
     return { ...none, error: unavailable };
   }
+}
+
+const nominatimItem = z.object({
+  osm_type: z.string(), osm_id: z.number(), lat: z.string(), lon: z.string(), category: z.string().optional(), type: z.string().optional(),
+  name: z.string().optional(), extratags: z.record(z.string(), z.unknown()).nullish(),
+  address: z.record(z.string(), z.unknown()).optional(),
+});
+
+/** Food places from Nominatim, shaped like Overpass elements so the same parser reads both. Null if it fails. */
+async function searchViaNominatim(lat: number, lng: number, radiusM: number): Promise<unknown[] | null> {
+  const base = process.env.GEOCODE_API_BASE ?? "https://nominatim.openstreetmap.org";
+  const dLat = radiusM / 111320;
+  const dLng = radiusM / (111320 * Math.max(0.1, Math.cos((lat * Math.PI) / 180)));
+  const box = [lng - dLng, lat + dLat, lng + dLng, lat - dLat].map((n) => n.toFixed(5)).join(",");
+  const out: unknown[] = [];
+  let worked = false;
+  for (const term of ["restaurant", "cafe", "fast food"]) {
+    try {
+      const res = await fetch(
+        `${base}/search?format=jsonv2&limit=40&bounded=1&extratags=1&addressdetails=1&viewbox=${box}&q=${encodeURIComponent(term)}`,
+        { headers: { "User-Agent": "SOLA-trip-planner/1.0 (https://sola-olive-theta.vercel.app)", "Accept-Language": "en" }, signal: AbortSignal.timeout(8000), cache: "no-store" },
+      );
+      if (!res.ok) continue;
+      const list = z.array(z.unknown()).safeParse(await res.json());
+      if (!list.success) continue;
+      worked = true;
+      for (const raw of list.data) {
+        const r = nominatimItem.safeParse(raw);
+        if (!r.success || r.data.category !== "amenity" || !r.data.name) continue;
+        const tags: Record<string, string> = { amenity: r.data.type ?? "", name: r.data.name };
+        for (const [k, v] of Object.entries(r.data.extratags ?? {})) if (typeof v === "string") tags[k] = v;
+        const a = r.data.address ?? {};
+        const pick = (k: string) => (typeof a[k] === "string" ? (a[k] as string) : "");
+        if (pick("house_number")) tags["addr:housenumber"] = pick("house_number");
+        if (pick("road")) tags["addr:street"] = pick("road");
+        if (pick("suburb")) tags["addr:suburb"] = pick("suburb");
+        const city = pick("city") || pick("town") || pick("village");
+        if (city) tags["addr:city"] = city;
+        out.push({ type: r.data.osm_type, id: r.data.osm_id, lat: Number(r.data.lat), lon: Number(r.data.lon), tags });
+      }
+    } catch {
+      continue;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1100)); // Nominatim allows one request a second
+  }
+  return worked ? out : null;
 }

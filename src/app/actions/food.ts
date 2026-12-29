@@ -56,19 +56,33 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
   const { lat, lng, radiusM } = parsed.data;
 
   const unavailable = "The map service didn't answer. Please try again in a moment.";
-  try {
-    const base = process.env.OVERPASS_API_BASE ?? "https://overpass-api.de/api/interpreter";
-    const res = await fetch(base, {
-      method: "POST",
-      body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusM) }),
-      headers: { "User-Agent": "SOLA-trip-planner/1.0 (https://sola-olive-theta.vercel.app)", Accept: "application/json" },
-      signal: AbortSignal.timeout(28000), cache: "no-store",
-    });
-    if (res.status === 429 || res.status === 503 || res.status === 504) {
-      return { ...none, error: "The map service is busy right now. Wait a few seconds and try again." };
+  // The main public Overpass server is often overloaded, so try a second one before giving up.
+  const bases = process.env.OVERPASS_API_BASE
+    ? [process.env.OVERPASS_API_BASE]
+    : ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+  let busy = false;
+  let json: unknown = null;
+  for (const base of bases) {
+    try {
+      const res = await fetch(base, {
+        method: "POST",
+        body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusM) }),
+        headers: { "User-Agent": "SOLA-trip-planner/1.0 (https://sola-olive-theta.vercel.app)", Accept: "application/json" },
+        signal: AbortSignal.timeout(12000), cache: "no-store",
+      });
+      if (res.status === 429 || res.status === 503 || res.status === 504) { busy = true; continue; }
+      if (!res.ok) continue;
+      json = await res.json();
+      break;
+    } catch {
+      continue;
     }
-    if (!res.ok) return { ...none, error: unavailable };
-    const body = z.object({ elements: z.array(z.unknown()) }).safeParse(await res.json());
+  }
+  if (json === null) {
+    return { ...none, error: busy ? "The map service is busy right now. Wait a few seconds and try again." : unavailable };
+  }
+  try {
+    const body = z.object({ elements: z.array(z.unknown()) }).safeParse(json);
     if (!body.success) return { ...none, error: unavailable };
 
     const all = parseElements(body.data.elements, { lat, lng });

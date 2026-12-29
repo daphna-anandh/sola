@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { saveProfile } from "@/app/actions/account";
-import { cuisines, dietLabels, diets } from "@/lib/food";
+import { cuisines, dietLabels, diets, featureLabels, features } from "@/lib/food";
 import { currencies, type Profile } from "@/lib/profile";
 
 const chip = "rounded-full border-2 border-accent px-4 py-1.5 text-sm font-semibold aria-pressed:bg-accent aria-pressed:text-white";
@@ -72,6 +72,16 @@ export function ProfileForm({ initial }: { initial: Profile }) {
             {cuisines.map((c) => (
               <button key={c} type="button" aria-pressed={values.cuisines.includes(c)} onClick={() => set({ cuisines: toggle(values.cuisines, c) })} className={chip}>
                 {c}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-sm font-semibold">I look for</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {features.map((f) => (
+              <button key={f} type="button" aria-pressed={values.features.includes(f)} onClick={() => set({ features: toggle(values.features, f) })} className={chip}>
+                {featureLabels[f]}
               </button>
             ))}
           </div>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanCuisines, cleanDiets, overpassQuery, parseElements, rankRestaurants } from "../../src/lib/food.ts";
+import { cleanCuisines, cleanDiets, overpassQuery, parseElements, rankRestaurants, ratingsUrl } from "../../src/lib/food.ts";
 
 const here = { lat: 19.07, lng: 72.87 };
 const node = (id: number, tags: Record<string, string>, over: Record<string, unknown> = {}) =>
@@ -80,4 +80,30 @@ test("cleaners drop unknown values and repeats", () => {
 test("overpass query is well formed and rejects bad numbers", () => {
   assert.match(overpassQuery(19.07, 72.87, 1500), /around:1500,19\.07000,72\.87000/);
   assert.throws(() => overpassQuery(NaN, 1, 1000));
+});
+
+test("the ratings link searches the name at that spot, safely encoded", () => {
+  const url = new URL(ratingsUrl("Fish & Co #1", -8.8, 115.1));
+  assert.equal(url.hostname, "www.google.com");
+  assert.equal(url.searchParams.get("query"), "Fish & Co #1 -8.800000,115.100000");
+});
+
+test("kid friendly and outdoor seating come from listed tags and rank first", () => {
+  const list = parseElements([
+    node(1, {}),
+    node(2, { highchair: "yes", outdoor_seating: "garden", smoking: "no" }),
+  ], here);
+  const out = rankRestaurants(list, { diets: [], cuisines: [], features: ["kids", "outdoor"] }).results;
+  assert.equal(out[0].id, "node/2");
+  assert.deepEqual(out[0].has, ["kids", "outdoor"]);
+  assert.deepEqual(out[0].extras, ["No smoking"]);
+  assert.deepEqual(out[1].missing, ["kids", "outdoor"]);
+});
+
+test("pubs and bars only appear when asked for", () => {
+  const list = parseElements([node(1, { amenity: "pub" })], here);
+  assert.equal(rankRestaurants(list, { diets: [], cuisines: [] }).results.length, 0);
+  assert.equal(rankRestaurants(list, { diets: [], cuisines: [], features: ["bars"] }).results.length, 1);
+  assert.match(overpassQuery(19, 72, 1000, true), /\|bar\|pub/);
+  assert.doesNotMatch(overpassQuery(19, 72, 1000), /pub/);
 });

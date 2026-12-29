@@ -21,7 +21,7 @@ export async function saveProfile(input: unknown): Promise<{ error?: string }> {
     home_currency: profile.homeCurrency,
     unit_system: profile.unitSystem,
     // travel_preferences is no longer asked for; the column is left as it is so nothing already saved is lost.
-    dietary_preferences: { notes: profile.dietary, diets: profile.diets, cuisines: profile.cuisines },
+    dietary_preferences: { notes: profile.dietary, diets: profile.diets, cuisines: profile.cuisines, features: profile.features },
     accessibility_preferences: { notes: profile.accessibility },
     updated_at: new Date().toISOString(),
   });

@@ -8,8 +8,8 @@ import { findRestaurants, getFoodPreferences } from "@/app/actions/food";
 import { destinationPins, listPlaces, savePlace, searchPlaces, type Found } from "@/app/actions/places";
 import { themes } from "@/config/themes";
 import {
-  cuisines, dietLabels, diets, directionsUrl, formatDistance, prettyCuisine,
-  type Cuisine, type Diet, type Ranked,
+  cuisines, dietLabels, diets, directionsUrl, featureLabels, features, formatDistance, isBar, prettyCuisine, ratingsUrl,
+  type Cuisine, type Diet, type Feature, type Kind, type Ranked,
 } from "@/lib/food";
 import { distanceKm, type Place } from "@/lib/places";
 import { useTrips } from "@/lib/store";
@@ -29,9 +29,11 @@ function toggle<T extends string>(list: readonly T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }
 
+const categoryFor = (kind: Kind): Place["category"] => (isBar(kind) ? "Nightlife" : kind === "cafe" ? "Cafes" : "Restaurants");
+
 /** Lets the shared map draw a restaurant like any saved place. */
 const asPlace = (r: Ranked): Place => ({
-  id: r.id, name: r.name, category: r.kind === "cafe" ? "Cafes" : "Restaurants", address: r.address, lat: r.lat, lng: r.lng,
+  id: r.id, name: r.name, category: categoryFor(r.kind), address: r.address, lat: r.lat, lng: r.lng,
   website: r.website, notes: "", price: "", openingHours: r.openingHours, rating: null, review: "", visited: false,
   photoUrl: "", planDate: "", activityId: "",
 });
@@ -46,6 +48,8 @@ export function Food() {
   const [savedNotes, setSavedNotes] = useState("");
   const [selectedDiets, setSelectedDiets] = useState<Diet[]>([]);
   const [selectedCuisines, setSelectedCuisines] = useState<Cuisine[]>([]);
+  const [selectedFeatures, setSelectedFeatures] = useState<Feature[]>([]);
+  const [hasSaved, setHasSaved] = useState(true);
   const [center, setCenter] = useState<Pin | null>(null);
   const [radiusM, setRadiusM] = useState<number>(2000);
   const [area, setArea] = useState("");
@@ -69,6 +73,8 @@ export function Food() {
         setSelectedDiets(prefs.diets);
         setSelectedCuisines(prefs.cuisines);
         setSavedNotes(prefs.notes);
+        setSelectedFeatures(prefs.features);
+        setHasSaved(Boolean(prefs.error) || prefs.diets.length + prefs.cuisines.length + prefs.features.length > 0);
         setWishlist(list.places);
         setLoadNote([dest.error, prefs.error].filter(Boolean).join(" "));
         setReady(true);
@@ -115,7 +121,7 @@ export function Food() {
     setError("");
     setSelected(null);
     try {
-      const out = await findRestaurants({ lat: center.lat, lng: center.lng, radiusM, diets: selectedDiets, cuisines: selectedCuisines });
+      const out = await findRestaurants({ lat: center.lat, lng: center.lng, radiusM, diets: selectedDiets, cuisines: selectedCuisines, features: selectedFeatures });
       if (out.error) { setError(out.error); setResults(null); }
       else { setResults(out.results); setSummary({ hidden: out.hidden, found: out.found }); }
     } catch {
@@ -131,7 +137,7 @@ export function Food() {
     try {
       const form = new FormData();
       form.set("place", JSON.stringify({
-        tripId, name: r.name, category: r.kind === "cafe" ? "Cafes" : "Restaurants", address: r.address, lat: r.lat, lng: r.lng,
+        tripId, name: r.name, category: categoryFor(r.kind), address: r.address, lat: r.lat, lng: r.lng,
         website: r.website, notes: r.cuisine.map(prettyCuisine).join(", "), price: "", openingHours: r.openingHours,
         rating: null, review: "", visited: false,
       }));
@@ -207,6 +213,14 @@ export function Food() {
               <button key={c} aria-pressed={selectedCuisines.includes(c)} onClick={() => setSelectedCuisines((v) => toggle(v, c))} className={chip}>{c}</button>
             ))}
           </div>
+          <div role="group" aria-label="Must haves" className="flex flex-wrap gap-2">
+            {features.map((f) => (
+              <button key={f} aria-pressed={selectedFeatures.includes(f)} onClick={() => setSelectedFeatures((v) => toggle(v, f))} className={chip}>{featureLabels[f]}</button>
+            ))}
+          </div>
+          {!hasSaved && (
+            <p className="rounded-xl bg-white p-3 text-sm">What do you like? Pick above, or <Link href="/settings" className="underline">save your food preferences</Link> once for every trip.</p>
+          )}
           <p className="text-sm">Changes here apply to this search only. Save them for every trip in Settings.</p>
           {savedNotes && (
             <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
@@ -236,7 +250,7 @@ export function Food() {
                 <li key={r.id} onClick={() => setSelected(r.id)}
                   className={`rounded-2xl bg-white p-4 ${selected === r.id ? "outline-2 outline-(--primary)" : ""}`}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="font-semibold break-words">{r.kind === "cafe" ? "☕" : "🍽️"} {r.name}</h3>
+                    <h3 className="font-semibold break-words">{isBar(r.kind) ? "🍺" : r.kind === "cafe" ? "☕" : "🍽️"} {r.name}</h3>
                     <span className="text-sm">{formatDistance(r.distanceM)} away</span>
                   </div>
                   {(r.cuisine.length > 0 || r.cuisineMatch.length > 0) && (
@@ -249,8 +263,20 @@ export function Food() {
                     </ul>
                   )}
                   {r.address && <p className="mt-2 text-sm">{r.address}</p>}
-                  {r.openingHours && <p className="text-sm">Hours on OpenStreetMap: {r.openingHours}</p>}
+                  <p className="text-sm">{r.openingHours ? `Hours on OpenStreetMap: ${r.openingHours}` : "Hours not listed. Check Google Maps."}</p>
+                  {r.phone && <p className="text-sm">Phone: {r.phone}</p>}
+                  {(() => {
+                    // Everything the place lists, then what was asked for but isn't listed.
+                    const listed = [...features.filter((f) => f !== "bars" && r.features[f] === "yes").map((f) => featureLabels[f]), ...r.extras];
+                    return (listed.length > 0 || r.missing.length > 0) && (
+                      <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+                        {listed.map((x) => <li key={x} className="rounded-full bg-black/5 px-3 py-0.5">{x}</li>)}
+                        {r.missing.map((f) => <li key={f} className="rounded-full border border-black/20 px-3 py-0.5">? {featureLabels[f]} {r.features[f] === "no" ? "not available" : "not listed"}</li>)}
+                      </ul>
+                    );
+                  })()}
                   <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+                    <a className="underline" href={ratingsUrl(r.name, r.lat, r.lng)} target="_blank" rel="noopener noreferrer">Ratings on Google Maps</a>
                     <a className="underline" href={directionsUrl(r.lat, r.lng)} target="_blank" rel="noopener noreferrer">Directions</a>
                     {r.website && <a className="underline" href={r.website} target="_blank" rel="noopener noreferrer">Website</a>}
                     {isSaved(r)

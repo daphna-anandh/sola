@@ -19,7 +19,7 @@ Detailed checkboxes live in [PLAN.md](PLAN.md).
 | M12. Budget and expenses | Done |
 | M13. Wishlist and map | Done |
 | M14. Weather | Done |
-| M15. Journal, photos, memories | Not started |
+| M15. Journal, photos, memories | Done (journal, photo albums, memories timeline; travel archive page not built) |
 | M16. AI assistant | Not started |
 | M17. Vacation recap | Not started |
 | M18. Collaboration and split bills | Not started |

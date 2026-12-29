@@ -3,8 +3,8 @@
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
-  cleanCuisines, cleanDiets, cuisines, diets, overpassQuery, parseElements, rankRestaurants,
-  type Cuisine, type Diet, type Ranked,
+  cleanCuisines, cleanDiets, cleanFeatures, cuisines, diets, features, overpassQuery, parseElements, rankRestaurants,
+  type Cuisine, type Diet, type Feature, type Ranked,
 } from "@/lib/food";
 
 async function context() {
@@ -15,15 +15,16 @@ async function context() {
 }
 
 /** The person's saved food preferences, so the Eat page can start from them. */
-export async function getFoodPreferences(): Promise<{ diets: Diet[]; cuisines: Cuisine[]; notes: string; error?: string }> {
+export async function getFoodPreferences(): Promise<{ diets: Diet[]; cuisines: Cuisine[]; features: Feature[]; notes: string; error?: string }> {
   const ctx = await context();
-  if (!ctx) return { diets: [], cuisines: [], notes: "", error: "Please log in again." };
+  if (!ctx) return { diets: [], cuisines: [], features: [], notes: "", error: "Please log in again." };
   const { data, error } = await ctx.supabase.from("profiles").select("dietary_preferences").eq("id", ctx.userId).maybeSingle();
-  if (error) return { diets: [], cuisines: [], notes: "", error: "Your saved food preferences couldn't be loaded. You can still pick them here." };
-  const prefs = data?.dietary_preferences as { diets?: unknown; cuisines?: unknown; notes?: unknown } | null | undefined;
+  if (error) return { diets: [], cuisines: [], features: [], notes: "", error: "Your saved food preferences couldn't be loaded. You can still pick them here." };
+  const prefs = data?.dietary_preferences as { diets?: unknown; cuisines?: unknown; features?: unknown; notes?: unknown } | null | undefined;
   return {
     diets: cleanDiets(prefs?.diets),
     cuisines: cleanCuisines(prefs?.cuisines),
+    features: cleanFeatures(prefs?.features),
     notes: typeof prefs?.notes === "string" ? prefs.notes : "",
   };
 }
@@ -34,6 +35,7 @@ const searchSchema = z.object({
   radiusM: z.number().int().min(500).max(5000),
   diets: z.array(z.enum(diets)).max(diets.length),
   cuisines: z.array(z.enum(cuisines)).max(cuisines.length),
+  features: z.array(z.enum(features)).max(features.length),
 });
 
 export type FoodSearch = {
@@ -66,7 +68,7 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
     try {
       const res = await fetch(base, {
         method: "POST",
-        body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusM) }),
+        body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusM, parsed.data.features.includes("bars")) }),
         headers: { "User-Agent": "SOLA-trip-planner/1.0 (https://sola-olive-theta.vercel.app)", Accept: "application/json" },
         signal: AbortSignal.timeout(12000), cache: "no-store",
       });
@@ -86,7 +88,7 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
     if (!body.success) return { ...none, error: unavailable };
 
     const all = parseElements(body.data.elements, { lat, lng });
-    const { results, hidden } = rankRestaurants(all, { diets: parsed.data.diets, cuisines: parsed.data.cuisines });
+    const { results, hidden } = rankRestaurants(all, { diets: parsed.data.diets, cuisines: parsed.data.cuisines, features: parsed.data.features });
     return { results: results.slice(0, 60), hidden, found: all.length };
   } catch {
     return { ...none, error: unavailable };

@@ -11,6 +11,14 @@ export const cuisines = [
 ] as const;
 export type Cuisine = (typeof cuisines)[number];
 
+export const features = ["kids", "outdoor", "wheelchair", "takeaway", "delivery", "wifi", "bars"] as const;
+export type Feature = (typeof features)[number];
+export const featureLabels: Record<Feature, string> = {
+  kids: "Kid friendly", outdoor: "Outdoor seating", wheelchair: "Wheelchair access", takeaway: "Takeaway",
+  delivery: "Delivery", wifi: "Wi-Fi", bars: "Pubs and bars",
+};
+export type FeatureStatus = "yes" | "no" | "unknown";
+
 /** Words that appear in OpenStreetMap's `cuisine` tag for each cuisine we offer. */
 const cuisineWords: Record<Cuisine, string[]> = {
   Indian: ["indian", "punjabi", "south_indian", "north_indian", "gujarati", "goan", "bengali", "kerala", "biryani"],
@@ -36,12 +44,14 @@ function cleanList<T extends string>(value: unknown, allowed: readonly T[]): T[]
   if (!Array.isArray(value)) return [];
   return allowed.filter((a) => value.includes(a));
 }
+export const cleanFeatures = (value: unknown) => cleanList(value, features);
 export const cleanDiets = (value: unknown) => cleanList(value, diets);
 export const cleanCuisines = (value: unknown) => cleanList(value, cuisines);
 
 export type DietStatus = "yes" | "only" | "no" | "unknown";
-export type Kind = "restaurant" | "cafe" | "fast_food" | "food_court";
-const kinds: readonly string[] = ["restaurant", "cafe", "fast_food", "food_court"];
+export type Kind = "restaurant" | "cafe" | "fast_food" | "food_court" | "bar" | "pub";
+const kinds: readonly string[] = ["restaurant", "cafe", "fast_food", "food_court", "bar", "pub"];
+export const isBar = (kind: Kind) => kind === "bar" || kind === "pub";
 
 export type Restaurant = {
   id: string; // e.g. "node/123"
@@ -54,9 +64,14 @@ export type Restaurant = {
   website: string;
   openingHours: string; // as written on OpenStreetMap; not interpreted
   diets: Record<Diet, DietStatus>;
+  features: Record<Feature, FeatureStatus>;
+  phone: string;
+  extras: string[]; // other listed facts, ready to show
   distanceM: number;
 };
-export type Ranked = Restaurant & { confirmed: Diet[]; unconfirmed: Diet[]; cuisineMatch: Cuisine[] };
+export type Ranked = Restaurant & {
+  confirmed: Diet[]; unconfirmed: Diet[]; cuisineMatch: Cuisine[]; has: Feature[]; missing: Feature[];
+};
 
 function tagStatus(value: string | undefined): DietStatus {
   const v = value?.trim().toLowerCase();
@@ -73,6 +88,42 @@ function dietStatuses(tags: Record<string, string>, cuisine: string[]): Record<D
   let pescatarian = raw("pescatarian");
   if (pescatarian === "unknown" && positive(vegetarian)) pescatarian = "yes";
   return { vegetarian, vegan, pescatarian, halal: raw("halal"), kosher: raw("kosher"), "gluten-free": raw("gluten-free") };
+}
+
+/** "yes" if any of the values says so, "no" only if one says no and none says yes. */
+function featureStatus(values: (string | undefined)[], yes: string[] = ["yes"]): FeatureStatus {
+  const v = values.map((x) => x?.trim().toLowerCase() ?? "");
+  if (v.some((x) => yes.includes(x))) return "yes";
+  return v.includes("no") ? "no" : "unknown";
+}
+
+function featureStatuses(tags: Record<string, string>, kind: Kind): Record<Feature, FeatureStatus> {
+  return {
+    kids: featureStatus([tags.highchair, tags.kids_area, tags.changing_table]),
+    outdoor: featureStatus([tags.outdoor_seating], ["yes", "terrace", "garden", "patio", "sidewalk", "roof"]),
+    wheelchair: featureStatus([tags.wheelchair], ["yes", "designated"]),
+    takeaway: featureStatus([tags.takeaway], ["yes", "only"]),
+    delivery: featureStatus([tags.delivery], ["yes", "only"]),
+    wifi: featureStatus([tags.internet_access], ["yes", "wlan", "wifi"]),
+    bars: isBar(kind) ? "yes" : "unknown",
+  };
+}
+
+/** Facts worth showing that nobody filters by. */
+function extraFacts(tags: Record<string, string>): string[] {
+  const yes = (key: string) => ["yes", "only", "recommended", "required"].includes(tags[key]?.toLowerCase() ?? "");
+  const smoking = tags.smoking?.toLowerCase();
+  return [
+    yes("reservation") && "Takes reservations",
+    yes("air_conditioning") && "Air conditioned",
+    yes("live_music") && "Live music",
+    yes("dog") && "Dogs welcome",
+    yes("toilets") && "Toilets",
+    yes("payment:cards") || yes("payment:credit_cards") ? "Takes cards" : false,
+    tags.wheelchair?.toLowerCase() === "limited" && "Limited wheelchair access",
+    smoking === "no" && "No smoking",
+    (smoking === "yes" || smoking === "outside" || smoking === "separated") && `Smoking: ${smoking === "yes" ? "allowed" : smoking}`,
+  ].filter((x): x is string => typeof x === "string");
 }
 
 /** Only http(s) links with a real host are kept. */
@@ -105,10 +156,14 @@ export function prettyCuisine(value: string): string {
 export const directionsUrl = (lat: number, lng: number) =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lng.toFixed(6)}`;
 
+/** Opens a Google Maps search for the place, where its rating and reviews are. A plain link: no key, nothing fetched. */
+export const ratingsUrl = (name: string, lat: number, lng: number) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${lat.toFixed(6)},${lng.toFixed(6)}`)}`;
+
 /** The Overpass query for named food places around a point. Numbers are formatted here, never pasted in raw. */
-export function overpassQuery(lat: number, lng: number, radiusM: number): string {
+export function overpassQuery(lat: number, lng: number, radiusM: number, bars = false): string {
   if (![lat, lng, radiusM].every(Number.isFinite)) throw new Error("Bad search area.");
-  return `[out:json][timeout:10];nwr["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]["name"](around:${Math.round(radiusM)},${lat.toFixed(5)},${lng.toFixed(5)});out center tags 250;`;
+  return `[out:json][timeout:10];nwr["amenity"~"^(restaurant|cafe|fast_food|food_court${bars ? "|bar|pub" : ""})$"]["name"](around:${Math.round(radiusM)},${lat.toFixed(5)},${lng.toFixed(5)});out center tags 250;`;
 }
 
 /** Turns Overpass `elements` into restaurants. Skips anything unnamed, unplaced or malformed. */
@@ -142,6 +197,9 @@ export function parseElements(elements: unknown, origin: { lat: number; lng: num
       website: safeUrl(tags.website || tags["contact:website"] || ""),
       openingHours: (tags.opening_hours ?? "").slice(0, 300),
       diets: dietStatuses(tags, cuisine),
+      features: featureStatuses(tags, tags.amenity as Kind),
+      phone: (tags.phone || tags["contact:phone"] || "").slice(0, 60),
+      extras: extraFacts(tags),
       distanceM: Math.round(distanceMeters(origin, { lat, lng })),
     });
   }
@@ -160,17 +218,23 @@ function matchesCuisine(r: Restaurant, c: Cuisine): boolean {
  */
 export function rankRestaurants(
   list: Restaurant[],
-  prefs: { diets: readonly Diet[]; cuisines: readonly Cuisine[] },
+  prefs: { diets: readonly Diet[]; cuisines: readonly Cuisine[]; features?: readonly Feature[] },
 ): { results: Ranked[]; hidden: number } {
   let hidden = 0;
+  // "Pubs and bars" adds those places to the list; the other choices are things a place should have.
+  const wanted = (prefs.features ?? []).filter((f) => f !== "bars");
+  const bars = (prefs.features ?? []).includes("bars");
   const scored: { item: Ranked; score: number }[] = [];
   for (const r of list) {
+    if (isBar(r.kind) && !bars) continue;
     if (prefs.diets.some((d) => r.diets[d] === "no")) { hidden++; continue; }
+    const has = wanted.filter((f) => r.features[f] === "yes");
+    const missing = wanted.filter((f) => !has.includes(f));
     const confirmed = prefs.diets.filter((d) => r.diets[d] === "yes" || r.diets[d] === "only");
     const unconfirmed = prefs.diets.filter((d) => !confirmed.includes(d));
     const cuisineMatch = prefs.cuisines.filter((c) => matchesCuisine(r, c));
-    const score = confirmed.length * 3 + (prefs.diets.length > 0 && unconfirmed.length === 0 ? 2 : 0) + (cuisineMatch.length > 0 ? 2 : 0);
-    scored.push({ item: { ...r, confirmed, unconfirmed, cuisineMatch }, score });
+    const score = confirmed.length * 3 + (prefs.diets.length > 0 && unconfirmed.length === 0 ? 2 : 0) + (cuisineMatch.length > 0 ? 2 : 0) + has.length * 2 + (bars && isBar(r.kind) ? 2 : 0);
+    scored.push({ item: { ...r, confirmed, unconfirmed, cuisineMatch, has, missing }, score });
   }
   scored.sort((a, b) => b.score - a.score || a.item.distanceM - b.item.distanceM);
   return { results: scored.map((s) => s.item), hidden };

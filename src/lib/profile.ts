@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { currencies } from "./budget";
-import { cuisines, diets } from "./food";
+import { cuisines, diets, features } from "./food";
 
 export { currencies };
 
@@ -14,6 +14,7 @@ export const profileSchema = z.strictObject({
   unitSystem: z.enum(["metric", "imperial"]),
   diets: z.array(z.enum(diets)).max(diets.length),
   cuisines: z.array(z.enum(cuisines)).max(cuisines.length),
+  features: z.array(z.enum(features)).max(features.length),
   dietary: note, // allergies and anything else about food, in the person's own words
   accessibility: note,
 });

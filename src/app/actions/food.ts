@@ -58,6 +58,17 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
   const { lat, lng, radiusM } = parsed.data;
 
   const unavailable = "The map service didn't answer. Please try again in a moment.";
+
+  // SOLA's own saved copy first: a fresh earlier search of this area needs no outside call.
+  let saved: unknown[] = [];
+  try {
+    const { data } = await ctx.supabase.rpc("food_cached", { p_lat: lat, p_lng: lng, p_radius: radiusM });
+    const c = z.object({ covered: z.boolean(), elements: z.array(z.unknown()) }).safeParse(data);
+    if (c.success) {
+      saved = c.data.elements;
+      if (c.data.covered) return rank(saved, parsed.data, { lat, lng });
+    }
+  } catch { /* the saved copy is a bonus, never required */ }
   // The main public Overpass server is often overloaded, so try a second one before giving up.
   const bases = process.env.OVERPASS_API_BASE
     ? [process.env.OVERPASS_API_BASE]
@@ -72,7 +83,7 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
     try {
       const res = await fetch(base, {
         method: "POST",
-        body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusM, parsed.data.features.includes("bars")) }),
+        body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusM, true) }),
         headers: { "User-Agent": "SOLA-trip-planner/1.0 (https://sola-olive-theta.vercel.app)", Accept: "application/json" },
         signal: AbortSignal.timeout(8000), cache: "no-store",
       });
@@ -85,22 +96,35 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
     }
   }
   let elements: unknown[] | null = null;
+  let complete = false;
   if (json !== null) {
     const body = z.object({ elements: z.array(z.unknown()) }).safeParse(json);
-    if (body.success) elements = body.data.elements;
+    if (body.success) { elements = body.data.elements; complete = true; }
   }
   // Last resort: the OpenStreetMap search service (a different server from Overpass, same data).
   if (elements === null && !process.env.OVERPASS_API_BASE) elements = await searchViaNominatim(lat, lng, radiusM, parsed.data.features.includes("bars"));
+  if (elements === null && saved.length > 0) {
+    // Nothing answered live, but we've seen places here before: show those rather than nothing.
+    const out = rank(saved, parsed.data, { lat, lng });
+    return { ...out, error: out.results.length ? "Showing saved results from earlier. The map services didn't answer just now." : out.error };
+  }
   if (elements === null) {
     return { ...none, error: busy ? "The map service is busy right now. Wait a few seconds and try again." : unavailable };
   }
   try {
-    const all = parseElements(elements, { lat, lng });
-    const { results, hidden } = rankRestaurants(all, { diets: parsed.data.diets, cuisines: parsed.data.cuisines, features: parsed.data.features });
-    return { results: results.slice(0, 60), hidden, found: all.length };
+    try {
+      await ctx.supabase.rpc("food_store", { p_lat: lat, p_lng: lng, p_radius: radiusM, p_elements: elements, p_covers: complete });
+    } catch { /* saving is a bonus; the search itself worked */ }
+    return rank(elements, parsed.data, { lat, lng });
   } catch {
     return { ...none, error: unavailable };
   }
+}
+
+function rank(elements: unknown[], input: z.infer<typeof searchSchema>, origin: { lat: number; lng: number }): FoodSearch {
+  const all = parseElements(elements, origin);
+  const { results, hidden } = rankRestaurants(all, { diets: input.diets, cuisines: input.cuisines, features: input.features });
+  return { results: results.slice(0, 60), hidden, found: all.length };
 }
 
 const nominatimItem = z.object({

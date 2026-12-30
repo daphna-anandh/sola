@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
-  cleanCuisines, cleanDiets, cleanFeatures, cuisines, diets, features, overpassQuery, parseElements, rankRestaurants,
+  cleanCuisines, cleanDiets, cleanFeatures, cuisines, diets, features, matchStars, overpassQuery, parseElements, rankRestaurants,
   type Cuisine, type Diet, type Feature, type Ranked,
 } from "@/lib/food";
 
@@ -50,6 +50,12 @@ export type FoodSearch = {
  * chosen diets and cuisines, then distance. OpenStreetMap has no reviews, so nothing here is a quality score.
  */
 export async function findRestaurants(input: unknown): Promise<FoodSearch> {
+  const out = await searchRestaurants(input);
+  if (out.results.length > 0) await addStars(out.results);
+  return out;
+}
+
+async function searchRestaurants(input: unknown): Promise<FoodSearch> {
   const none = { results: [], hidden: 0, found: 0 };
   const ctx = await context();
   if (!ctx) return { ...none, error: "Please log in again." };
@@ -172,4 +178,47 @@ async function searchViaNominatim(lat: number, lng: number, radiusM: number, bar
     await new Promise((resolve) => setTimeout(resolve, 1100)); // Nominatim allows one request a second
   }
   return worked ? out : null;
+}
+
+const STAR_LOOKUPS = 24; // places per search that get a star rating (the rest of the list shows none)
+
+/**
+ * Adds star ratings from Foursquare to the first results. Needs FOURSQUARE_API_KEY on the server; without it, or if
+ * Foursquare doesn't answer, results simply have no stars. Ratings are saved for 30 days so a place is looked up once.
+ */
+async function addStars(results: Ranked[]): Promise<void> {
+  const key = process.env.FOURSQUARE_API_KEY;
+  if (!key) return;
+  try {
+    const ctx = await context();
+    if (!ctx) return;
+    const head = results.slice(0, STAR_LOOKUPS);
+    const known = new Map<string, number | null>();
+    const { data } = await ctx.supabase.from("food_ratings").select("id, stars, fetched_at").in("id", head.map((r) => r.id));
+    const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+    for (const row of z.array(z.object({ id: z.string(), stars: z.coerce.number().nullable(), fetched_at: z.string() })).catch([]).parse(data)) {
+      if (Date.parse(row.fetched_at) > cutoff) known.set(row.id, row.stars);
+    }
+    const base = process.env.FOURSQUARE_API_BASE ?? "https://places-api.foursquare.com";
+    const fresh: { id: string; stars: number | null }[] = [];
+    await Promise.all(head.filter((r) => !known.has(r.id)).map(async (r) => {
+      try {
+        const url = `${base}/places/search?query=${encodeURIComponent(r.name)}&ll=${r.lat.toFixed(5)},${r.lng.toFixed(5)}&radius=200&limit=5&fields=fsq_place_id,name,latitude,longitude,rating`;
+        const res = await fetch(url, {
+          headers: { Authorization: `Bearer ${key}`, "X-Places-Api-Version": "2025-06-17", Accept: "application/json" },
+          signal: AbortSignal.timeout(6000), cache: "no-store",
+        });
+        if (!res.ok) return; // not saved, so it is tried again next time
+        const body = (await res.json()) as { results?: unknown };
+        const stars = matchStars(r, body.results);
+        known.set(r.id, stars);
+        fresh.push({ id: r.id, stars });
+      } catch { /* a slow or failed lookup just means no stars for this place */ }
+    }));
+    if (fresh.length > 0) await ctx.supabase.rpc("food_rate", { p_rows: fresh }).then(() => undefined, () => undefined);
+    for (const r of head) {
+      const s = known.get(r.id);
+      if (typeof s === "number") r.stars = s;
+    }
+  } catch { /* stars are a bonus */ }
 }

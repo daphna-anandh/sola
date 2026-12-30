@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanCuisines, cleanDiets, overpassQuery, parseElements, rankRestaurants, ratingsUrl } from "../../src/lib/food.ts";
+import { cleanCuisines, cleanDiets, overpassQuery, parseElements, rankRestaurants, matchStars, starsFromRating } from "../../src/lib/food.ts";
 
 const here = { lat: 19.07, lng: 72.87 };
 const node = (id: number, tags: Record<string, string>, over: Record<string, unknown> = {}) =>
@@ -82,10 +82,25 @@ test("overpass query is well formed and rejects bad numbers", () => {
   assert.throws(() => overpassQuery(NaN, 1, 1000));
 });
 
-test("the ratings link searches the name at that spot, safely encoded", () => {
-  const url = new URL(ratingsUrl("Fish & Co #1", -8.8, 115.1));
-  assert.equal(url.hostname, "www.google.com");
-  assert.equal(url.searchParams.get("query"), "Fish & Co #1 -8.800000,115.100000");
+test("Foursquare ratings become stars out of 5", () => {
+  assert.equal(starsFromRating(8.6), 4.3);
+  assert.equal(starsFromRating(10), 5);
+  assert.equal(starsFromRating(0), null);
+  assert.equal(starsFromRating(undefined), null);
+  assert.equal(starsFromRating("9"), null);
+  assert.equal(starsFromRating(11), null);
+});
+
+test("a rating only counts for the same place: similar name and within 150 m", () => {
+  const me = { name: "Café Luna", lat: 13.75, lng: 100.5 };
+  const luna = { name: "Cafe Luna!", latitude: 13.7501, longitude: 100.5001, rating: 9 };
+  assert.equal(matchStars(me, [luna]), 4.5);
+  assert.equal(matchStars(me, [{ ...luna, latitude: 13.76 }]), null); // about 1 km away
+  assert.equal(matchStars(me, [{ ...luna, name: "Burger Hut" }]), null);
+  assert.equal(matchStars(me, [{ ...luna, rating: undefined }]), null);
+  assert.equal(matchStars(me, [{ name: "Luna Cafe Bangkok", geocodes: { main: { latitude: 13.75, longitude: 100.5 } }, rating: 7 }]), null); // names differ too much
+  assert.equal(matchStars(me, [{ name: "Cafe Luna Bangkok", geocodes: { main: { latitude: 13.75, longitude: 100.5 } }, rating: 7 }]), 3.5);
+  assert.equal(matchStars(me, "nonsense"), null);
 });
 
 test("kid friendly and outdoor seating come from listed tags and rank first", () => {

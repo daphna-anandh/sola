@@ -8,7 +8,7 @@ import { findRestaurants, getFoodPreferences } from "@/app/actions/food";
 import { destinationPins, listPlaces, savePlace, searchPlaces, type Found } from "@/app/actions/places";
 import { themes } from "@/config/themes";
 import {
-  cuisines, dietLabels, diets, directionsUrl, featureLabels, features, formatDistance, isBar, prettyCuisine, ratingsUrl,
+  cuisines, dietLabels, diets, directionsUrl, featureLabels, features, formatDistance, isBar, prettyCuisine,
   type Cuisine, type Diet, type Feature, type Kind, type Ranked,
 } from "@/lib/food";
 import { distanceKm, type Place } from "@/lib/places";
@@ -241,7 +241,7 @@ export function Food() {
             <p className="text-sm">
               {summary.found} named food {summary.found === 1 ? "place is" : "places are"} listed here on OpenStreetMap.
               {summary.hidden > 0 && ` ${summary.hidden} left out because they say they don't cater for your diet.`}
-              {" "}Ordered by how well they fit what you picked, then by distance. There are no ratings: OpenStreetMap doesn&apos;t have reviews.
+              {" "}Ordered by how well they fit what you picked, then by distance. Star ratings, where shown, come from Foursquare.
             </p>
             {results.length === 0 && <p>Nothing matched. Try a wider area or fewer filters.</p>}
             {results.length > 0 && <PlaceMap places={mapPlaces} selectedId={selected} onSelect={setSelected} destinations={mapCentre} route={null} />}
@@ -276,7 +276,11 @@ export function Food() {
                     );
                   })()}
                   <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
-                    <a className="underline" href={ratingsUrl(r.name, r.lat, r.lng)} target="_blank" rel="noopener noreferrer">Ratings on Google Maps</a>
+                    {typeof r.stars === "number" && (
+                      <span className="font-semibold" role="img" aria-label={`${r.stars.toFixed(1)} out of 5 stars`}>
+                        <span aria-hidden>{"★".repeat(Math.round(r.stars))}{"☆".repeat(5 - Math.round(r.stars))}</span> {r.stars.toFixed(1)} / 5
+                      </span>
+                    )}
                     <a className="underline" href={directionsUrl(r.lat, r.lng)} target="_blank" rel="noopener noreferrer">Directions</a>
                     {r.website && <a className="underline" href={r.website} target="_blank" rel="noopener noreferrer">Website</a>}
                     {isSaved(r)

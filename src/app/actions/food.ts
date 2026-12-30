@@ -66,7 +66,8 @@ export async function findRestaurants(input: unknown): Promise<FoodSearch> {
     const c = z.object({ covered: z.boolean(), elements: z.array(z.unknown()) }).safeParse(data);
     if (c.success) {
       saved = c.data.elements;
-      if (c.data.covered) return rank(saved, parsed.data, { lat, lng });
+      // An area that is "loaded" but has nothing in it is checked live once, in case the load missed it.
+      if (c.data.covered && saved.length > 0) return rank(saved, parsed.data, { lat, lng });
     }
   } catch { /* the saved copy is a bonus, never required */ }
   // The main public Overpass server is often overloaded, so try a second one before giving up.

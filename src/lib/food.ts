@@ -68,6 +68,7 @@ export type Restaurant = {
   phone: string;
   extras: string[]; // other listed facts, ready to show
   distanceM: number;
+  stars?: number | null; // 0 to 5, from Foursquare, when a key is set and the place was found
 };
 export type Ranked = Restaurant & {
   confirmed: Diet[]; unconfirmed: Diet[]; cuisineMatch: Cuisine[]; has: Feature[]; missing: Feature[];
@@ -156,9 +157,37 @@ export function prettyCuisine(value: string): string {
 export const directionsUrl = (lat: number, lng: number) =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lng.toFixed(6)}`;
 
-/** Opens a Google Maps search for the place, where its rating and reviews are. A plain link: no key, nothing fetched. */
-export const ratingsUrl = (name: string, lat: number, lng: number) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${lat.toFixed(6)},${lng.toFixed(6)}`)}`;
+/** Lowercase letters and digits only, so "Café Luna!" and "cafe luna" compare equal. */
+const plainName = (n: string) => n.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** Foursquare rates 0 to 10. Shown as stars out of 5, to one decimal. */
+export const starsFromRating = (rating: unknown): number | null =>
+  typeof rating === "number" && Number.isFinite(rating) && rating > 0 && rating <= 10 ? Math.round(rating * 5) / 10 : null;
+
+/**
+ * Picks the Foursquare result that is the same place as ours: a similar name and within 150 m.
+ * Returns its stars, or null when nothing matches or it has no rating.
+ */
+export function matchStars(place: { name: string; lat: number; lng: number }, candidates: unknown): number | null {
+  if (!Array.isArray(candidates)) return null;
+  const mine = plainName(place.name);
+  if (mine.length < 2) return null;
+  let best: { d: number; stars: number | null } | null = null;
+  for (const raw of candidates) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const c = raw as Record<string, unknown>;
+    const main = (c.geocodes as { main?: { latitude?: unknown; longitude?: unknown } } | undefined)?.main;
+    const lat = Number(c.latitude ?? main?.latitude);
+    const lng = Number(c.longitude ?? main?.longitude);
+    const name = typeof c.name === "string" ? plainName(c.name) : "";
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || name.length < 2) continue;
+    const same = name === mine || (Math.min(name.length, mine.length) >= 4 && (name.includes(mine) || mine.includes(name)));
+    const d = distanceMeters(place, { lat, lng });
+    if (!same || d > 150) continue;
+    if (!best || d < best.d) best = { d, stars: starsFromRating(c.rating) };
+  }
+  return best?.stars ?? null;
+}
 
 /** The Overpass query for named food places around a point. Numbers are formatted here, never pasted in raw. */
 export function overpassQuery(lat: number, lng: number, radiusM: number, bars = false): string {
